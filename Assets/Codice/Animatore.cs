@@ -22,7 +22,9 @@ public class Animatore {
   // ---------- ricerca del movimento
   const float QS = 2500; static readonly int[] ORD = { 0, 1, 4, 5, 8, 9, 2, 6, 10, 27, 18, 19, 20, 21, 22, 23, 24, 26, 12, 13, 14, 15, 16, 17, 3, 7, 11, 25 };
   static float Costo(int i, float[] q, float lim) { float c = 0; int o = i * 28; for (int k = 0; k < 28; k++) { int j = ORD[k]; float d = MF[o + j] - q[j]; c += d * d; if (c > lim) return 1e18f; } return c; }
-  bool Cerca(int cur, bool curMir, out int bi, out bool bm) { float best = 1e18f; bi = -1; bm = false; if (cur >= 0 && cur < MN && MEnd[cur] - cur > 8) best = Costo(cur, curMir ? qB : qA, 1e18f) * .72f; for (int m = 0; m < 2; m++) { var q = m == 1 ? qB : qA; for (int i = 0; i < MN; i++) { if (MEnd[i] - i < 14) { i = MEnd[i] - 1; continue; } float c = Costo(i, q, best); if (c < best) { best = c; bi = i; bm = m == 1; } } } return !(bi < 0 || (cur >= 0 && Math.Abs(bi - cur) < 7 && bm == curMir)); }
+  // i passi dei giocatori veri, in fondo all'archivio, passano davanti a parita'
+  static int MV = 1 << 30; public static void Vere(string t) { if (int.TryParse(t, out var k)) MV = k; }
+  bool Cerca(int cur, bool curMir, out int bi, out bool bm) { float best = 1e18f; bi = -1; bm = false; if (cur >= 0 && cur < MN && MEnd[cur] - cur > 8) best = Costo(cur, curMir ? qB : qA, 1e18f) * .72f; for (int m = 0; m < 2; m++) { var q = m == 1 ? qB : qA; for (int i = 0; i < MN; i++) { if (MEnd[i] - i < 14) { i = MEnd[i] - 1; continue; } float c = i >= MV ? Costo(i, q, best * 1.2f) / 1.2f : Costo(i, q, best); if (c < best) { best = c; bi = i; bm = m == 1; } } } return !(bi < 0 || (cur >= 0 && Math.Abs(bi - cur) < 7 && bm == curMir)); }
   static readonly int[] MIR = { 0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17 };
   static float Sg(short[] Q, int q, float x, float y, float z, float v) => Q[q] * x + Q[q + 1] * y + Q[q + 2] * z + Q[q + 3] * v < 0 ? -1 : 1;
   static void Cub(short[] Q, int a, int b, int c, int d, float w, bool mir, float[] o) { float w2 = w * w, w3 = w2 * w, k0 = -.5f * w3 + w2 - .5f * w, k1 = 1.5f * w3 - 2.5f * w2 + 1, k2 = -1.5f * w3 + 2 * w2 + .5f * w, k3 = .5f * w3 - .5f * w2;
@@ -71,6 +73,12 @@ public class Animatore {
   bool Act(string p) => action != null && action.name.StartsWith(p);
   static float Wrap(float a) => Atan2(Sin(a), Cos(a));
   void Q_(int d, int sr, float g) { qB[d] = (raw[sr] * g - Mean[d]) * Scale[d] * QS; }
+  // movimento intero ripreso da una partita vera: 30 pose al secondo, interpolate alla frequenza dello schermo
+  public class Ripresa { public float S; public int n; public short[] q; public float[] r; } public Ripresa vero; public float vt;
+  void Vero(ref float x, ref float z, ref float yaw) {
+    var p = pose; float f = Max(0, Min(vero.n - 1.001f, vt * 30)); int i = (int)f, j = i + 1; float w = f - i, w2 = w * w, w3 = w2 * w, k0 = -.5f * w3 + w2 - .5f * w, k1 = 1.5f * w3 - 2.5f * w2 + 1, k2 = -1.5f * w3 + 2 * w2 + .5f * w, k3 = .5f * w3 - .5f * w2; int h = Math.Max(0, i - 1), l = Math.Min(vero.n - 1, j + 1); Cub(vero.q, h * 88, i * 88, j * 88, l * 88, w, false, p.q);
+    float C(int k) => vero.r[h * 7 + k] * k0 + vero.r[i * 7 + k] * k1 + vero.r[j * 7 + k] * k2 + vero.r[l * 7 + k] * k3; x = C(0); z = C(2); yaw = C(3); p.pel[0] = p.pel[2] = 0; p.pel[1] = C(1); p.lift = Max(0, C(4)); p.con = (int)vero.r[(w < .5f ? i : j) * 7 + 5]; on = false; rx = x; rz = z; ry = yaw; haveR = true;
+  }
   void MM(float dt, float x, float z, float yaw) {
     float S = s; var p = pose; var T = traj; if (!on) { on = true; if (!haveR) { rx = x; rz = z; ry = yaw; haveR = true; } next = 0; mf = -1; } next -= dt; float cy = Cos(ry), sy = Sin(ry);
     if (next <= 0 || mf < 0 || MEnd[(int)mf] - mf < 9) {
@@ -88,10 +96,11 @@ public class Animatore {
   // x,z = punto a terra; yaw = direzione; H = altezza salto. Coordinate di gioco (destrorse)
   public void Update(float dt, float x, float z, float yaw, float H, float[] target) {
     var p = pose; var o = outp;
-    if (traj != null && action == null) { MM(dt, x, z, yaw); x = rx; z = rz; yaw = ry; }
+    if (vero != null) { Vero(ref x, ref z, ref yaw); H = 1; needInert = false; }
+    else if (traj != null && action == null) { MM(dt, x, z, yaw); x = rx; z = rz; yaw = ry; }
     else if (action != null) { at += dt * rate; Campiona(action, at, p, mir); if (traj != null) { if (on) { on = false; ox = rx - x; oz = rz - z; oy = Wrap(ry - yaw); } float k = Exp(-dt * Max(5, Min(40, 4 / Max(.03f, due)))); ox *= k; oz *= k; oy *= Exp(-dt * 7); x += ox; z += oz; yaw += oy; rx = x; rz = z; ry = yaw; haveR = true; } }
     else Campiona(Clips[stance], at += dt, p, mir);
-    Sopra(dt); float inv = dt > 1e-4f ? 1 / dt : 0;
+    if (vero == null) Sopra(dt); float inv = dt > 1e-4f ? 1 / dt : 0;
     if (needInert && !first) {
       for (int i = 0; i < NB; i++) { int a = i * 4, b = i * 3; t4[0] = -p.q[a]; t4[1] = -p.q[a + 1]; t4[2] = -p.q[a + 2]; t4[3] = p.q[a + 3]; Mul(u4, 0, t4, 0, prevQ, a); if (u4[3] < 0) for (int k = 0; k < 4; k++) u4[k] = -u4[k]; float n = Hyp(u4[0], u4[1], u4[2]), g = n > 1e-6f ? 2 * Atan2(n, u4[3]) / n : 2; for (int k = 0; k < 3; k++) { offR[b + k] = u4[k] * g; offV[b + k] = Cl(vR[b + k], -9, 9) * .6f; } }
       for (int k = 0; k < 3; k++) { offP[k] = prevP[k] - p.pel[k]; offPV[k] = 0; }
@@ -106,8 +115,8 @@ public class Animatore {
     float S = s, cy = Cos(yaw), sy = Sin(yaw); lift = p.lift * H; P[0] = x + S * (o.pel[0] * cy + o.pel[2] * sy);
     foreach (var q in imp) if (q.kind == "land") hv += q.y * .95f; { float h = dt / 4; for (int k = 0; k < 4; k++) { hv += (-190 * hy - 19 * hv) * h; hy += hv * h; } hy = Max(-.085f, Min(.012f, hy)); hyk = lift > .02f || Act("dive") ? 0 : hy; }
     P[1] = S * o.pel[1] + lift + hyk; P[2] = z + S * (-o.pel[0] * sy + o.pel[2] * cy); Axq(t4, 0, 1, 0, yaw); Mul(G, 0, t4, 0, o.q, 0); for (int i = 1; i < NB; i++) { Mul(G, i * 4, G, Par[i] * 4, o.q, i * 4); Pos(i); }
-    if (traj != null && action == null) Vita(dt, cy, sy, S);
-    Phys(dt); if (target != null) Look(target, dt); Palmo();
+    if (traj != null && action == null && vero == null) Vita(dt, cy, sy, S);
+    if (vero == null) Phys(dt); if (target != null) Look(target, dt); Palmo();
     if (hand != null && hand.w > .01f) {
       var h = hand; bool air = p.lift > .01f; if ((h.kind != "hit" || Act("backhand") || Act("hipsave")) && h.kind != "hitL" && h.kind != "foot" && !air) { Pos(M1[0]); Pos(M1[1]); Contatto(h.kind, tmp3); float w = h.w, lim = .5f, dx = (h.p[0] - tmp3[0]) * .8f, dy = (h.p[1] - tmp3[1]) * .85f, dz = (h.p[2] - tmp3[2]) * .8f, hd = Hyp(dx, dz); if (hd > lim) { dx *= lim / hd; dz *= lim / hd; } dy = Cl(dy, -.42f, .06f); dx *= w; dy *= w; dz *= w; SalvaPiedi(); if (Act("dive")) dy = Max(dy, -.08f); for (int i = 0; i < NB; i++) { P[i * 3] += dx; P[i * 3 + 1] += dy; P[i * 3 + 2] += dz; } if (!Act("dive")) RimettiPiedi(); }
       Mani();
@@ -141,7 +150,7 @@ public class Animatore {
   }
   static float Ac(float v) => Acos(Cl(v, -1, 1));
   void IK(int a, int b, int c, float tx, float ty, float tz) {
-    int A = a * 3, Bk = b * 3, Ck = c * 3; float abx = P[Bk] - P[A], aby = P[Bk + 1] - P[A + 1], abz = P[Bk + 2] - P[A + 2], cbx = P[Ck] - P[Bk], cby = P[Ck + 1] - P[Bk + 1], cbz = P[Ck + 2] - P[Bk + 2], l1 = Hyp(abx, aby, abz), l2 = Hyp(cbx, cby, cbz), acx = P[Ck] - P[A], acy = P[Ck + 1] - P[A + 1], acz = P[Ck + 2] - P[A + 2], lc = Hyp(acx, acy, acz), dx = tx - P[A], dy = ty - P[A + 1], dz = tz - P[A + 2], LL = l1 + l2, D0 = Hyp(dx, dy, dz), da = LL * .962f, l_ = Max(.15f * LL, D0 < da ? D0 : da + LL * .034f * (1 - Exp(-(D0 - da) / (LL * .034f))));
+    int A = a * 3, Bk = b * 3, Ck = c * 3; float abx = P[Bk] - P[A], aby = P[Bk + 1] - P[A + 1], abz = P[Bk + 2] - P[A + 2], cbx = P[Ck] - P[Bk], cby = P[Ck + 1] - P[Bk + 1], cbz = P[Ck + 2] - P[Bk + 2], l1 = Hyp(abx, aby, abz), l2 = Hyp(cbx, cby, cbz), acx = P[Ck] - P[A], acy = P[Ck + 1] - P[A + 1], acz = P[Ck + 2] - P[A + 2], lc = Hyp(acx, acy, acz), dx = tx - P[A], dy = ty - P[A + 1], dz = tz - P[A + 2], LL = l1 + l2, D0 = Hyp(dx, dy, dz), gam = a == TH[0] || a == TH[1] ? 1 : 0, da = LL * (gam > 0 ? .988f : .962f), mo_ = LL * (gam > 0 ? .0105f : .034f), l_ = Max(.15f * LL, D0 < da ? D0 : da + mo_ * (1 - Exp(-(D0 - da) / mo_)));
     float a0 = Ac((acx * abx + acy * aby + acz * abz) / (lc * l1)), b0 = Ac(-(abx * cbx + aby * cby + abz * cbz) / (l1 * l2)), a1 = Ac((l1 * l1 + l_ * l_ - l2 * l2) / (2 * l1 * l_)), b1 = Ac((l1 * l1 + l2 * l2 - l_ * l_) / (2 * l1 * l2)), nx = acy * abz - acz * aby, ny = acz * abx - acx * abz, nz = acx * aby - acy * abx;
     if (a == TH[0] || a == TH[1]) { float e = .15f * lc * l1; Rot(v3, 0, G, a * 4, -1, 0, 0); nx += v3[0] * e; ny += v3[1] * e; nz += v3[2] * e; float u = (nx * acx + ny * acy + nz * acz) / (lc * lc); nx -= acx * u; ny -= acy * u; nz -= acz * u; } float nl = Hyp(nx, ny, nz); if (nl < 1e-6f) return; nx /= nl; ny /= nl; nz /= nl;
     Axq(c4, nx, ny, nz, a1 - a0); Axq(d4, nx, ny, nz, b1 - b0); Between(e4, acx, acy, acz, dx, dy, dz); Mul(h4, 0, e4, 0, c4, 0); Mul(c4, 0, h4, 0, d4, 0); Pre(a, h4); Pre(b, c4); Pos(b); Pos(c);
