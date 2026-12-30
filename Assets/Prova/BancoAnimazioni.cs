@@ -169,10 +169,17 @@ namespace Nove.Prova
             enabled = false;
         }
 
-        void Riparti(int indice)
+        // TR1 parte dal campione 3580. START e STOP coprono insieme 3840–3963.
+        // La finestra contiene entrambi i gesti e tutti gli appoggi originali.
+        const int Sequenza = 8, Primo = 3840 - 3580, Ultimo = 3963 - 3580;
+        bool raccordo;
+        float DurataProva => raccordo ? (Ultimo - Primo) / Corrente.frameRate : Corrente.length;
+
+        void Riparti(int indice, bool provaRaccordo = false)
         {
             if (grafo.IsValid()) grafo.Destroy();
             attiva = indice;
+            raccordo = provaRaccordo && !classico && indice == Sequenza;
             if (bersaglio) bersaglio.SetActive(InAttacco && mostraBersaglio);
             orologio = 0;
             misurato = false;
@@ -206,6 +213,7 @@ namespace Nove.Prova
             lettore.SetApplyFootIK(false);
             lettore.SetApplyPlayableIK(false);
             uscita.SetSourcePlayable(lettore);
+            if (raccordo) lettore.SetTime((double)Primo / Corrente.frameRate);
             grafo.Play();
             grafo.Evaluate(0);
         }
@@ -225,12 +233,13 @@ namespace Nove.Prova
             else if (grafo.IsValid())
             {
                 if (InAttacco) { AvanzaAttacco(dt); return; }
-                dt = Mathf.Min(dt,Corrente.length-tempo);
+                dt = Mathf.Min(dt,DurataProva-tempo);
                 if (dt <= 0) { pausa = true; return; }
                 grafo.Evaluate(dt);
             }
             else return;
             tempo += dt;
+            if (!classico && grafo.IsValid() && tempo >= DurataProva - .000001f) pausa = true;
         }
 
         void LateUpdate()
@@ -275,10 +284,15 @@ namespace Nove.Prova
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("NOVE METRI   /   PROVA   " + tempo.ToString("F3") + " s");
             GUILayout.Label(classico ? "Animatore originale · ready" : stato);
-            if (!classico && attiva >= 0) GUILayout.Label((InAttacco ? "Schiacciata" : nomi[attiva]) + " · prova singola");
+            if (!classico && attiva >= 0) GUILayout.Label((InAttacco ? "Schiacciata" : raccordo ? "Partenza → arresto" : nomi[attiva]) + " · prova singola");
             if (GUILayout.Button(classico ? "Torna a Humanoid" : "Confronta fermo originale"))
             { classico = !classico; Riparti(classico || !clip[0] ? -1 : 0); }
             PannelloAttacco();
+            GUI.enabled = !classico && clip.Length > Sequenza && clip[Sequenza]
+                && clip[Sequenza].isHumanMotion && Mathf.RoundToInt(clip[Sequenza].length
+                    * clip[Sequenza].frameRate) == 747;
+            if (GUILayout.Button("Partenza → arresto")) { pausa = false; Riparti(Sequenza,true); }
+            GUI.enabled = true;
             int v = GUILayout.Toolbar(vista,new[]{"Lato","Dietro","TV"});
             if (v != vista) { camere[vista].enabled = false; camere[v].enabled = true; vista = v; }
             for (int i = 0; i < nomi.Length; i++)
@@ -296,7 +310,7 @@ namespace Nove.Prova
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(pausa ? "Riprendi" : "Pausa")) pausa = !pausa;
             if (GUILayout.Button("+1 frame")) { pausa = true; passo = true; }
-            if (GUILayout.Button("Reset")) Riparti(attiva);
+            if (GUILayout.Button("Reset")) Riparti(attiva,raccordo);
             GUILayout.EndHorizontal();
             mostraOssa = GUILayout.Toggle(mostraOssa,"Scheletro Humanoid");
             mostraPiedi = GUILayout.Toggle(mostraPiedi,"Tracce SX ciano / DX giallo");

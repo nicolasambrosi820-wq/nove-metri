@@ -1,5 +1,6 @@
 """Blender 5, in background. Solo riprese Neutral originali. Nessun filtro sulle pose."""
 import bpy
+from mathutils import Vector
 import sys
 import zipfile
 import tempfile
@@ -89,10 +90,24 @@ def converti(path, tipo, dest):
     bones['Chest'].name = 'Spine'
     bones['Chest3'].name = 'Chest'
     bones['Chest4'].name = 'UpperChest'
+    # Il BVH parte da 1. Il fotogramma zero serve solo come posa statica FBX.
+    # L'esportatore ripristina la posa corrente dopo il bake delle curve.
+    s.frame_set(0)
+    for osso in bones:
+        osso.matrix_basis.identity()
+    bpy.context.view_layer.update()
+    quota = -min((obj.matrix_world @ bones[lato+'Toes'].tail).z
+                 for lato in ['Left','Right'])
+    bacino = bones['Hips']
+    bacino.location = ((obj.matrix_world @ bacino.bone.matrix_local)
+                       .to_3x3().inverted() @ Vector((0,0,quota)))
+    for osso in bones:
+        for campo in ('location','rotation_quaternion','scale'):
+            osso.keyframe_insert(data_path=campo,frame=0)
     for nome,a,b in segmenti(tipo,dati,fps):
         s.frame_end = b+1
         s.frame_start = a+1
-        s.frame_set(a+1)
+        s.frame_set(0)
         print('Neutral',tipo,nome,a,b,fps,flush=True)
         risultato = bpy.ops.export_scene.fbx(filepath=str(dest/(nome+'.fbx')),
             object_types={'ARMATURE'},add_leaf_bones=False, bake_anim=True,

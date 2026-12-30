@@ -82,3 +82,17 @@ Misura preliminare su Rocketbox in Blender, radice scalata uniformemente a 0,928
 | SX | 3,7 | 4,7 |
 | SW | 4,3 | 7,1 |
 | TR1 | 3,3 | 8,5 |
+
+## Posa di riferimento 100STYLE
+
+Le dieci clip usano lo stesso scheletro statico in T ricavato dalla gerarchia di Neutral_FR.bvh. La quota del bacino nella sola posa di riferimento mette le estremità delle dita dei piedi sul piano di terra. Le curve FBX conservano il movimento registrato. Questa modifica riguarda gli FBX delle animazioni. L'atleta Rocketbox mantiene il proprio Avatar separato.
+
+In Blender 4.3.2 il confronto con le versioni precedenti ha dato uno scarto massimo fra le posizioni delle articolazioni inferiore a 0,008 mm su 2212 campioni. È una misura della conservazione del movimento, non dello scivolamento dei piedi.
+
+Il pulsante Partenza → arresto legge i campioni 260–383 di TR1 (3840–3963 nella registrazione), includendo tutta la sovrapposizione START / STOP una sola volta. È un riferimento per giudicare i raccordi futuri tra registrazioni diverse.
+
+Per controllare nella cartella del progetto le dieci importazioni, i tempi, la posa comune e le sovrapposizioni, eseguire `blender -b --python-exit-code 1 -P Tools/Verifica100Style.py`. Il controllo non richiede i BVH originali.
+
+## Fonti valutate per la schiacciata
+
+[MADS, City University of Hong Kong](https://visal.cs.cityu.edu.hk/research/mads/) documenta pallavolo e dati 3D di 19 articolazioni nel [README](https://visal.cs.cityu.edu.hk/static/downloads/MADS/README.txt). Non è confermata una sequenza completa a quattro passi con permesso di adattamento commerciale e redistribuzione pubblica. Nessun dato MADS incluso.
