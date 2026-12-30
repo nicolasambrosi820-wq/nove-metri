@@ -15,15 +15,32 @@ Uso commerciale e adattamento consentiti con attribuzione, collegamento alla lic
 
 [CMU Graphics Lab](https://mocap.cs.cmu.edu/) ammette l'uso in prodotti commerciali e vieta la rivendita diretta dei dati, anche convertiti. Nessun dato CMU incluso.
 
-## Prova locale
+## Materiale incluso
 
-1. Scarica [100STYLE.zip](https://zenodo.org/records/8127870/files/100STYLE.zip?download=1) da Zenodo, circa 1,5 GB. Lascia lo ZIP fuori da Assets. MD5 pubblicato da Zenodo: 3cf627852fd8192024c04a8d0ef49583.
-2. Nell'Editor, fuori da Play Mode, scegli **Nove Metri → Importa 100STYLE da ZIP**. Seleziona lo ZIP e attendi la conferma in Console. Il comando usa Blender 5 in background. Scrive gli FBX di prova in Assets/Sorgenti/Anim/Prova100STYLE, esclusa da Git.
-3. Apri **Assets/Prova/ProvaAnimazioni.unity** e premi Play. Gli oggetti vengono creati a runtime. Il confronto con il vecchio sistema riguarda solo la posa ready. Non vengono aggiunte scene alla build.
+Le registrazioni sono state convertite in FBX a 60 Hz. Gli indici partono da zero, estremi inclusi.
+I file di prova sono già incorporati. Nessun download dello ZIP o conversione locale.
 
-ID, FW, FR, SW e TR1 sono le riprese Neutral intere. **Transizioni** e **Laterali** conservano l'ordine originale degli appoggi. START, STOP e TURN sono finestre candidate di TR1. DX e SX sono finestre di SW. Le soglie cinematiche non certificano la qualità. I pulsanti grigi indicano una clip assente o non importabile. Ogni pulsante riavvia una prova indipendente. Non ci sono raccordi dinamici tra clip. Le tracce proiettano le caviglie a terra e non misurano il contatto della suola. Non promuovere alcuna clip senza controllo visivo e misure sulla scarpa.
+| File | Registrazione Neutral | Fotogrammi |
+|---|---|---|
+| ID | ID | 890–1189 |
+| FW | FW | 1836–1974 |
+| FR | FR | 499–577 |
+| START | ID | 1680–1860 |
+| STOP | ID | 1820–1995 |
+| TURN | ID | 120–280 |
+| DX | SW | 330–474 |
+| SX | SW | 536–689 |
+| SW | SW | 320–705 |
+| TR1 | TR1 | 6660–7070 |
+
+Le riprese integrali ID, SW e TR1 provengono dalla [copia dei BVH originali](https://github.com/aether-lang-dev/ae3d/tree/HEAD/tests/fixtures/people/100style/whole). Per ID, FW e FR brevi si usano i [ritagli documentati](https://github.com/rywible/wrela-legacy/tree/7ae6711ef088d3e343c8f17720e96e6743360d4d/content/humanoid/assets). FW e FR sono ritagli di ae3d. I crediti CC BY 4.0 si applicano anche all'anteprima video. La mesh è Rocketbox, con colori semplificati per la prova.
+
+## Banco
+
+Aprire Assets/Prova/ProvaAnimazioni.unity in Play Mode. Il confronto con il sistema precedente riguarda solo la posa ready. I pulsanti riavviano prove indipendenti. Laterali e Transizioni riproducono sequenze continue. Nessun raccordo fra clip separate è ancora validato. Le tracce proiettano le caviglie a terra e non misurano il contatto della suola. Il video di controllo esterno usa una mappatura delle ossa separata da Humanoid e non certifica il comportamento del gioco.
 
 ## Microsoft Rocketbox
+
 
 MIT License
 
