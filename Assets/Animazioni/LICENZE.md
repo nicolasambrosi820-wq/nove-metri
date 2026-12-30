@@ -23,17 +23,17 @@ I file di prova sono già incorporati. Nessun download dello ZIP o conversione l
 | File | Registrazione Neutral | Fotogrammi |
 |---|---|---|
 | ID | ID | 890–1189 |
-| FW | FW | 1836–1974 |
-| FR | FR | 499–577 |
-| START | ID | 1680–1860 |
-| STOP | ID | 1820–1995 |
-| TURN | ID | 120–280 |
+| FW | TR1 | 1861–1941 |
+| FR | FR | 499–567 |
+| START | TR1 | 3840–3920 |
+| STOP | TR1 | 3890–3963 |
+| TURN | TR1 | 402–575 |
 | DX | SW | 330–474 |
 | SX | SW | 536–689 |
 | SW | SW | 320–705 |
-| TR1 | TR1 | 6660–7070 |
+| TR1 | TR1 | 3580–4327 |
 
-Le riprese integrali ID, SW e TR1 provengono dalla [copia dei BVH originali](https://github.com/aether-lang-dev/ae3d/tree/HEAD/tests/fixtures/people/100style/whole). Per ID, FW e FR brevi si usano i [ritagli documentati](https://github.com/rywible/wrela-legacy/tree/7ae6711ef088d3e343c8f17720e96e6743360d4d/content/humanoid/assets). FW e FR sono ritagli di ae3d. I crediti CC BY 4.0 si applicano anche all'anteprima video. La mesh è Rocketbox, con colori semplificati per la prova.
+Le riprese integrali ID, SW e TR1 provengono dalla [copia dei BVH originali](https://github.com/aether-lang-dev/ae3d/tree/HEAD/tests/fixtures/people/100style/whole). Per ID e FR brevi si usano i [ritagli documentati](https://github.com/rywible/wrela-legacy/tree/7ae6711ef088d3e343c8f17720e96e6743360d4d/content/humanoid/assets). FR è un ritaglio di ae3d. I crediti CC BY 4.0 si applicano anche all'anteprima video. La mesh è Rocketbox, con colori semplificati per la prova.
 
 ## Banco
 
@@ -63,3 +63,22 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Prova 2 · Controllo esterno delle suole
+
+Le prove START e STOP sono finestre sovrapposte della sequenza TR1. Per vedere il raccordo senza tagli, riprodurre TR1. FR mostra una corsa leggera. Nessuna correzione IK o modifica delle curve. Le fasi di appoggio fra file indipendenti non sono ancora sincronizzate.
+
+Misura preliminare su Rocketbox in Blender, radice scalata uniformemente a 0,928 per le proporzioni. Campioni a 60 Hz. Per ogni piede e fotogramma, si segue il vertice più basso della suola finché resta sotto 5 mm da terra per almeno 6 campioni. Si prende la distanza orizzontale massima dal punto iniziale. Questa stima può includere rotazioni e perdere appoggi molto brevi. Non certifica i contatti in Unity.
+
+| Estratto | Penetrazione max (mm) | Spostamento stimato max (mm) |
+|---|---:|---:|
+| ID | 0,3 | 3,6 |
+| FW | 2,8 | 8,3 |
+| FR | 3,6 | 7,8 |
+| START | 3,0 | 5,0 |
+| STOP | 3,0 | 5,0 |
+| TURN | 4,9 | 7,6 |
+| DX | 3,5 | 5,8 |
+| SX | 3,7 | 4,7 |
+| SW | 4,3 | 7,1 |
+| TR1 | 3,3 | 8,5 |
