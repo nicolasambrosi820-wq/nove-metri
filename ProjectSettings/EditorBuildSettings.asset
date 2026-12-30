@@ -4,6 +4,9 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Gioco.unity
+    guid: 7c520b87016c5a598b8fd70ce2c78311
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -19,7 +19,7 @@ Shader "Nove/Campo" { // taraflex: colori della zona, linee nitide, usura vera e
         half3 g; g=UnpackNormal(SAMPLE_TEXTURE2D(_Grana,sampler_Grana,i.w.xz*2.2)); half3 N=normalize(half3(g.x*.35,1,g.y*.35)); float3 Vd=GetWorldSpaceNormalizeViewDir(i.w);
         Light L=GetMainLight(TransformWorldToShadowCoord(i.w)); half ao=1; for (int k=0;k<26;k++) { float4 q=_Piedi[k]; float2 d=i.w.xz-q.xy; ao*=1-q.z*exp(-dot(d,d)*q.w); }
         half sh=lerp(.34,1,L.shadowAttenuation); half pozza=.82+.18*exp(-dot(i.w.xz/float2(9,13),i.w.xz/float2(9,13))); half3 o=c*(L.color*saturate(dot(N,L.direction))*sh+SampleSH(N)*lerp(1,ao,.9))*pozza*lerp(1,ao,.45);
-        half fr=.022+.46*pow(1-saturate(Vd.y),4.2); float2 u=i.r.xy/i.r.w*.5+.5;
+        half fr=.018+.44*pow(1-saturate(Vd.y),4.2); float2 u=i.r.xy/i.r.w*.5+.5;
         #if UNITY_UV_STARTS_AT_TOP
         #endif
         u+=g.xy*.006; half3 r=0; r+=min(SAMPLE_TEXTURE2D_LOD(_Riflesso,sampler_Riflesso,u,2.6).rgb,1.6)*.5; r+=min(SAMPLE_TEXTURE2D_LOD(_Riflesso,sampler_Riflesso,u,4.2).rgb,1.6)*.5; o+=r*fr*_RifK*(1+(m.b-.5)*.8)*(1-m.g*.3)*ao;

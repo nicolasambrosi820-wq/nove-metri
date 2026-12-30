@@ -15,6 +15,9 @@ public class Gioco : MonoBehaviour {
     var cv = new GameObject("ui").AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; sc = cv.gameObject.AddComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; sc.referenceResolution = new Vector2(400, 400); cv.gameObject.AddComponent<GraphicRaycaster>(); if (!FindAnyObjectByType<EventSystem>()) { var e = new GameObject("eventi"); e.AddComponent<EventSystem>(); e.AddComponent<StandaloneInputModule>(); }
     disco = Sp("disco"); anelloS = Sp("anello"); tondo = Tondo(); radice = R("area", cv.transform); Riempi(radice); FaiHud(); menu = R("menu", radice); Riempi(menu); Demo(); Menu();
   }
+#if UNITY_STANDALONE
+  System.Collections.IEnumerator Start() { if (!Environment.GetCommandLineArgs().Contains("-prova")) yield break; Application.runInBackground = true; string D = "/tmp/pr/"; void F0(string n) => ScreenCapture.CaptureScreenshot(D + n + ".png"); yield return new WaitForSeconds(4); F0("1menu"); yield return new WaitForSeconds(1); Gioca(); w.m.serving = 0; var visti = new HashSet<string>(); float t0 = Time.time; string prima = null; while (Time.time - t0 < 150 && visti.Count < 7) { var k = w.m.prompt?.tipo; if (k != null && k == prima && visti.Add(k)) { if (k == "serve" || k == "att") { w.m.Giu("forte"); w.m.Muovi(40, -20); yield return new WaitForSeconds(k == "serve" ? .85f : .1f); } F0("2" + k); yield return null; yield return null; if (k == "serve" || k == "att") w.m.Su(40, -20); else if (k == "set") w.m.pick = "sx"; else w.m.Giu(); } else if (k == "serve" && visti.Contains("serve") && w.m.state == "serve") { w.m.Giu("float"); yield return new WaitForSeconds(.9f); w.m.Su(10, 0); } prima = k; yield return new WaitForSeconds(.12f); } Debug.Log("NOVE visti " + string.Join(",", visti) + " fps " + Time.frameCount / Time.time); Pausa(); yield return new WaitForSeconds(.5f); F0("3pausa"); yield return new WaitForSeconds(1); Application.Quit(); }
+#endif
   void Orienta() { Screen.autorotateToPortrait = verticale; Screen.autorotateToPortraitUpsideDown = false; Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = !verticale; Screen.orientation = verticale ? ScreenOrientation.Portrait : ScreenOrientation.AutoRotation; }
   // ---------- mattoni dell'interfaccia
   static Sprite Sp(string n) { var t = Resources.Load<Texture2D>("Arena/" + n); return Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one * .5f, 100); }
@@ -57,8 +60,10 @@ public class Gioco : MonoBehaviour {
     Handheld.Vibrate();
 #endif
   }
+  // regola da solo la nitidezza per restare fluido
+  float mTot, scala = .9f; int mN; UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp; void Fluido(float dt) { if (!urp) { urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (!urp) return; scala = Application.isMobilePlatform ? .85f : 1; urp.renderScale = scala; } if (!Application.isMobilePlatform || Time.timeSinceLevelLoad < 3) return; mTot += dt; if (++mN < 90) return; float m = mTot / mN; mTot = 0; mN = 0; if (m > .0186f && scala > .56f) { scala = Mathf.Max(.55f, scala - .1f); urp.renderScale = scala; } }
   void Update() {
-    float dt = Mathf.Min(.05f, Time.unscaledDeltaTime); { var s = Screen.safeArea; radice.anchorMin = new Vector2(s.xMin / Screen.width, s.yMin / Screen.height); radice.anchorMax = new Vector2(s.xMax / Screen.width, s.yMax / Screen.height); radice.offsetMin = radice.offsetMax = Vector2.zero; }
+    Fluido(Time.unscaledDeltaTime); float dt = Mathf.Min(.05f, Time.unscaledDeltaTime); { var s = Screen.safeArea; radice.anchorMin = new Vector2(s.xMin / Screen.width, s.yMin / Screen.height); radice.anchorMax = new Vector2(s.xMax / Screen.width, s.yMax / Screen.height); radice.offsetMin = radice.offsetMax = Vector2.zero; }
     if (w == null) return; if (!pausa) w.Frame(dt); suoni.Pubblico(w.demo ? .10f : pausa ? .06f : .16f + w.arena.ecc * .5f + Mathf.Min(.2f, w.m.rally * .02f), dt); if (w.demo) return; if (!pausa && !finita) Tocchi(); Hud(dt);
   }
   void Tocchi() {
