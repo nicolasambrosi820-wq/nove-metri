@@ -11,7 +11,7 @@ using UnityEditor;
 namespace Nove.Prova
 {
     // Banco per Play Mode. Il gioco continua a usare l'animatore originale.
-    public sealed class BancoAnimazioni : MonoBehaviour
+    public sealed partial class BancoAnimazioni : MonoBehaviour
     {
         const string Modello = "Assets/Sorgenti/Sports_Male_02.fbx";
         readonly string[] nomi = { "Fermo", "Cammina", "Corre", "Partenza", "Arresto", "Svolta", "Passo DX", "Passo SX", "Transizioni", "Laterali" };
@@ -173,6 +173,10 @@ namespace Nove.Prova
         {
             if (grafo.IsValid()) grafo.Destroy();
             attiva = indice;
+            if (bersaglio) bersaglio.SetActive(InAttacco && mostraBersaglio);
+            orologio = 0;
+            misurato = false;
+            esito = "";
             tempo = 0;
             passo = false;
             foreach (var r in tracce) r.positionCount = 0;
@@ -198,7 +202,7 @@ namespace Nove.Prova
             grafo = PlayableGraph.Create("Prova singola");
             grafo.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             var uscita = AnimationPlayableOutput.Create(grafo,"Atleta",atleta);
-            lettore = AnimationClipPlayable.Create(grafo,clip[indice]);
+            lettore = AnimationClipPlayable.Create(grafo,Corrente);
             lettore.SetApplyFootIK(false);
             lettore.SetApplyPlayableIK(false);
             uscita.SetSourcePlayable(lettore);
@@ -215,12 +219,13 @@ namespace Nove.Prova
         void Update()
         {
             if (!atleta || (pausa && !passo)) return;
-            float dt = passo ? (classico || attiva < 0 ? 1f/60 : 1f/clip[attiva].frameRate) : Time.unscaledDeltaTime * velocita;
+            float dt = passo ? (classico || attiva < 0 ? 1f/60 : 1f/Corrente.frameRate) : Time.unscaledDeltaTime * velocita;
             passo = false;
             if (classico) Classico(dt);
             else if (grafo.IsValid())
             {
-                dt = Mathf.Min(dt,clip[attiva].length-tempo);
+                if (InAttacco) { AvanzaAttacco(dt); return; }
+                dt = Mathf.Min(dt,Corrente.length-tempo);
                 if (dt <= 0) { pausa = true; return; }
                 grafo.Evaluate(dt);
             }
@@ -234,9 +239,9 @@ namespace Nove.Prova
             var centro = classico ? new Vector3(0,0,4) : atleta.transform.position;
             var rot = classico ? Quaternion.Euler(0,180,0) : atleta.transform.rotation;
             var c = camere[vista];
-            var mira = centro + Vector3.up;
+            var mira = centro + Vector3.up * (InAttacco ? 1.8f : 1f);
             c.transform.position = vista == 2 ? new Vector3(8,6,11) :
-                mira + rot * (vista == 0 ? Vector3.right : Vector3.back) * 4.5f;
+                mira + rot * (vista == 0 ? Vector3.right : Vector3.back) * (InAttacco ? 6.5f : 4.5f);
             c.transform.LookAt(mira);
             for (int i = 0; i < ossa.Count; i++)
             {
@@ -270,9 +275,10 @@ namespace Nove.Prova
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("NOVE METRI   /   PROVA   " + tempo.ToString("F3") + " s");
             GUILayout.Label(classico ? "Animatore originale · ready" : stato);
-            if (!classico && attiva >= 0) GUILayout.Label(nomi[attiva] + " · prova singola");
+            if (!classico && attiva >= 0) GUILayout.Label((InAttacco ? "Schiacciata" : nomi[attiva]) + " · prova singola");
             if (GUILayout.Button(classico ? "Torna a Humanoid" : "Confronta fermo originale"))
             { classico = !classico; Riparti(classico || !clip[0] ? -1 : 0); }
+            PannelloAttacco();
             int v = GUILayout.Toolbar(vista,new[]{"Lato","Dietro","TV"});
             if (v != vista) { camere[vista].enabled = false; camere[v].enabled = true; vista = v; }
             for (int i = 0; i < nomi.Length; i++)

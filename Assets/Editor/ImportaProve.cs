@@ -6,6 +6,9 @@ namespace Nove.Prova.Editor
     public sealed class ImportaProve : AssetPostprocessor
     {
         const string Cartella = "Assets/Sorgenti/Anim/Prova100STYLE/";
+        bool Attacco => assetPath.StartsWith("Assets/Prova/Attacchi/",StringComparison.Ordinal)
+            && assetPath.EndsWith(".fbx",StringComparison.OrdinalIgnoreCase);
+
         void OnPreprocessModel()
         {
             if (assetPath == "Assets/Sorgenti/Sports_Male_02.fbx")
@@ -17,7 +20,7 @@ namespace Nove.Prova.Editor
                 atleta.importAnimation = false;
                 return;
             }
-            if (!assetPath.StartsWith(Cartella,StringComparison.Ordinal)) return;
+            if (!Attacco && !assetPath.StartsWith(Cartella,StringComparison.Ordinal)) return;
             var model = (ModelImporter)assetImporter;
             model.animationType = ModelImporterAnimationType.Human;
             model.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -29,7 +32,7 @@ namespace Nove.Prova.Editor
 
         void OnPreprocessAnimation()
         {
-            if (!assetPath.StartsWith(Cartella,StringComparison.Ordinal)) return;
+            if (!Attacco && !assetPath.StartsWith(Cartella,StringComparison.Ordinal)) return;
             var model = (ModelImporter)assetImporter;
             var takes = model.defaultClipAnimations;
             foreach (var take in takes)
@@ -40,7 +43,7 @@ namespace Nove.Prova.Editor
                 take.lockRootRotation = false;
                 take.keepOriginalPositionXZ = true;
                 take.keepOriginalOrientation = false;
-                take.lockRootHeightY = true;
+                take.lockRootHeightY = !Attacco;
                 take.heightFromFeet = false;
                 take.keepOriginalPositionY = true;
             }
