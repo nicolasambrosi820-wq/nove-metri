@@ -47,6 +47,26 @@ public class Animatore {
   public Animatore(float scale = 1, bool lefty = false) { s = scale; mir = lefty; for (int i = 0; i < NB; i++) prevQ[i * 4 + 3] = 1; rr = new float[RD.Length * 3]; rv = new float[RD.Length * 3]; }
   public void Play(string n, float t = 0, float r = 1) { action = Clips[n]; at = t; rate = r; needInert = true; }
   public void Stop() { if (action != null) { action = null; needInert = true; } }
+  // gesti di braccia e busto sopra la camminata; prese = mano che tocca davvero un punto (palla, coscia, compagno)
+  public bool vicino; public Clip sovra; public float sat, sw, stieni = float.NaN; public float svel = .24f; readonly float[] ssg = new float[14]; readonly Posa ps = new Posa(); public class Presa { public float w, wt, v = 9; public readonly float[] p = new float[3], n = new float[3], f = new float[3], o = new float[3]; public bool on; } public readonly Presa[] presa = { new Presa(), new Presa() };
+  public void Sovra(string n, float tieni = float.NaN) { var c = Clips[n]; if (sovra != null && sw > .05f) needInert = true; if (sovra != c || sw <= .02f) Array.Clear(ssg, 0, 14); svel = float.IsNaN(tieni) ? .24f : n[1] == 'N' ? .55f : n[1] == 'T' || n[1] == 'P' ? .26f : n.StartsWith("pCinque") ? .22f : .40f; sovra = c; sat = 0; stieni = tieni; }
+  public void Molla() => stieni = float.NaN;
+  void Sopra(float dt) {
+    if (sovra == null) return; sat += dt; if (!float.IsNaN(stieni) && sat > stieni) sat = stieni + .0001f; bool via = action != null || sat > sovra.dur - .28f; sw = Cl(sw + (via ? -dt / (action != null ? .12f : svel + .04f) : dt / svel), 0, 1); if (sw <= 0 && via) { sovra = null; return; } Campiona(sovra, sat, ps, mir); float w = sw * sw * (3 - 2 * sw); var q = pose.q; var r = ps.q;
+    for (int i = 1; i < 14; i++) { float g = i < 4 ? .8f * w : i < 6 ? .35f * w : w; int a = i * 4; float dp = q[a] * r[a] + q[a + 1] * r[a + 1] + q[a + 2] * r[a + 2] + q[a + 3] * r[a + 3]; if (ssg[i] == 0 || dp * ssg[i] < -.35f || g > .99f) ssg[i] = dp < 0 ? -1 : 1; float d = ssg[i], l = 0; for (int k = 0; k < 4; k++) { q[a + k] = q[a + k] * (1 - g) + r[a + k] * d * g; l += q[a + k] * q[a + k]; } l = 1 / Sqrt(l); for (int k = 0; k < 4; k++) q[a + k] *= l; }
+  }
+  public void Prendi(int k, float x, float y, float z, float nx, float ny, float nz, float fx, float fy, float fz, float w = 1, float v = 9) { var q = presa[k]; q.p[0] = x; q.p[1] = y; q.p[2] = z; q.n[0] = nx; q.n[1] = ny; q.n[2] = nz; q.f[0] = fx; q.f[1] = fy; q.f[2] = fz; q.wt = w; q.v = v; }
+  public void Palmo(int k, float[] o) { int h = HA[k] * 3, m = M1[k]; Pos(m); m *= 3; var pn = PALM[k == 0 ? 'l' : 'r']; Rot(v3, 0, G, HA[k] * 4, pn[0], pn[1], pn[2]); for (int j = 0; j < 3; j++) { o[j] = P[h + j] * .3f + P[m + j] * .7f + v3[j] * .022f; o[3 + j] = v3[j]; } }
+  void Prese(float dt) {
+    for (int k = 0; k < 2; k++) {
+      var q = presa[k]; { float so = sovra != null && svel > .3f ? sw * sw * sw : 1; q.w += (q.wt * so - q.w) * (1 - Exp(-dt * q.v)); } if (q.w < .012f) { q.on = false; continue; } float w = q.w; int i = HA[k], e = LA[k], h = i * 3; string s_ = k == 0 ? "l" : "r"; var pn = PALM[s_[0]]; int m = M1[k] * 3; float ox = Off[m], oy = Off[m + 1], oz = Off[m + 2], ol = 1 / Hyp(ox, oy, oz);
+      float fl = 1 / Max(1e-5f, Hyp(q.f[0], q.f[1], q.f[2])), Fx = q.f[0] * fl, Fy = q.f[1] * fl, Fz = q.f[2] * fl, dn = q.n[0] * Fx + q.n[1] * Fy + q.n[2] * Fz, Nx = q.n[0] - dn * Fx, Ny = q.n[1] - dn * Fy, Nz = q.n[2] - dn * Fz;
+      Between(b4, ox, oy, oz, Fx, Fy, Fz); Rot(v3, 0, b4, 0, pn[0], pn[1], pn[2]); float cx = v3[1] * Nz - v3[2] * Ny, cy = v3[2] * Nx - v3[0] * Nz, cz = v3[0] * Ny - v3[1] * Nx, an = Atan2(cx * Fx + cy * Fy + cz * Fz, v3[0] * Nx + v3[1] * Ny + v3[2] * Nz); Axq(a4, Fx, Fy, Fz, an); Mul(c4, 0, a4, 0, b4, 0); int g = i * 4; float d = c4[0] * G[g] + c4[1] * G[g + 1] + c4[2] * G[g + 2] + c4[3] * G[g + 3] < 0 ? -1 : 1, l = 0; for (int j = 0; j < 4; j++) { qh[j] = G[g + j] * (1 - w) + c4[j] * d * w; l += qh[j] * qh[j]; } l = 1 / Sqrt(l); for (int j = 0; j < 4; j++) qh[j] *= l;
+      Rot(v3, 0, qh, 0, (ox * .7f) * s + pn[0] * .022f, (oy * .7f) * s + pn[1] * .022f, (oz * .7f) * s + pn[2] * .022f); float tx = P[h] + (q.p[0] - v3[0] - P[h]) * w, ty = P[h + 1] + (q.p[1] - v3[1] - P[h + 1]) * w, tz = P[h + 2] + (q.p[2] - v3[2] - P[h + 2]) * w; IK(UA[k], e, i, tx, ty, tz);
+      Mul(a4, 0, G, e * 4, outp.q, g); for (int j = 0; j < 3; j++) a4[j] = -a4[j]; Mul(t4, 0, qh, 0, a4, 0); if (t4[3] < 0) for (int j = 0; j < 4; j++) t4[j] = -t4[j]; float ax = P[h] - P[e * 3], ay = P[h + 1] - P[e * 3 + 1], az = P[h + 2] - P[e * 3 + 2], al = 1 / Max(1e-5f, Hyp(ax, ay, az)); ax *= al; ay *= al; az *= al; float tw = 2 * Atan2(t4[0] * ax + t4[1] * ay + t4[2] * az, t4[3]); tw = Wrap(tw); { float fu = Cl((Abs(tw) - 1.6f) / 1.3f, 0, 1); tw *= .5f * (1 - fu * fu * (3 - 2 * fu)); } Axq(b4, ax, ay, az, tw); Pre(e, b4); for (int j = 0; j < 4; j++) G[g + j] = qh[j]; Pos(M1[k]);
+    }
+  }
+  readonly float[] qh = new float[4];
   public void Hit(Urto u) { imp.Add(u); tone = Min(tone, 1 - u.soft); }
   bool Act(string p) => action != null && action.name.StartsWith(p);
   static float Wrap(float a) => Atan2(Sin(a), Cos(a));
@@ -62,7 +82,7 @@ public class Animatore {
     mf = Min(mf + dt * 30, MEnd[(int)mf] - 1.01f); int i = (int)mf, j = i + 1; float w = mf - i; Cub(MQ, (i - 1 >= MStart[i] ? i - 1 : i) * 88, i * 88, j * 88, (j + 1 < MEnd[i] ? j + 1 : j) * 88, w, mm, p.q);
     int A = i * 7, C = j * 7, sg = mm ? -1 : 1; float L(int k) => MX[A + k] * (1 - w) + MX[C + k] * w; p.pel[0] = sg * L(0) / 8000; p.pel[1] = L(1) / 8000 * PK + PC; p.pel[2] = L(2) / 8000; p.lift = 0; int cc = MX[A + 6]; p.con = mm ? ((cc & 1) << 1) | (cc >> 1) : cc;
     float vx = sg * L(3) / 60000 * 30 * S, vz = L(4) / 60000 * 30 * S, vy = sg * L(5) / 40000 * 30; rx += (vx * cy + vz * sy) * dt; rz += (-vx * sy + vz * cy) * dt; ry += vy * dt;
-    float dx = x - rx, dz = z - rz, d = Hyp(dx, dz), sp = Hyp(vx, vz), c = Min(d * (1 - Exp(-dt * 4.5f)), (.12f + sp * .32f) * dt); if (d > .45f) c = Max(c, Min(d - .45f, d > 2.5f ? 99 : 5.5f * dt)); if (d > 1e-5f) { rx += dx / d * c; rz += dz / d * c; }
+    float dx = x - rx, dz = z - rz, d = Hyp(dx, dz), sp = Hyp(vx, vz), c = Min(d * (1 - Exp(-dt * 4.5f)), (.12f + (vicino ? .45f : 0) + sp * .32f) * dt), lim = vicino ? .2f : .45f; if (d > lim) c = Max(c, Min(d - lim, d > 2.5f ? 99 : (vicino ? 1.3f : 5.5f) * dt)); if (d > 1e-5f) { rx += dx / d * c; rz += dz / d * c; }
     float e = Wrap(yaw - ry), ey = e * (1 - Exp(-dt * 4)), my = (.25f + sp * .6f + Abs(vy) * .4f) * dt; ey = Cl(ey, -my, my); if (Abs(e) > .8f) ey = Sign(e) * Max(Abs(ey), Abs(e) - .8f); ry += ey;
   }
   // x,z = punto a terra; yaw = direzione; H = altezza salto. Coordinate di gioco (destrorse)
@@ -71,7 +91,7 @@ public class Animatore {
     if (traj != null && action == null) { MM(dt, x, z, yaw); x = rx; z = rz; yaw = ry; }
     else if (action != null) { at += dt * rate; Campiona(action, at, p, mir); if (traj != null) { if (on) { on = false; ox = rx - x; oz = rz - z; oy = Wrap(ry - yaw); } float k = Exp(-dt * Max(5, Min(40, 4 / Max(.03f, due)))); ox *= k; oz *= k; oy *= Exp(-dt * 7); x += ox; z += oz; yaw += oy; rx = x; rz = z; ry = yaw; haveR = true; } }
     else Campiona(Clips[stance], at += dt, p, mir);
-    float inv = dt > 1e-4f ? 1 / dt : 0;
+    Sopra(dt); float inv = dt > 1e-4f ? 1 / dt : 0;
     if (needInert && !first) {
       for (int i = 0; i < NB; i++) { int a = i * 4, b = i * 3; t4[0] = -p.q[a]; t4[1] = -p.q[a + 1]; t4[2] = -p.q[a + 2]; t4[3] = p.q[a + 3]; Mul(u4, 0, t4, 0, prevQ, a); if (u4[3] < 0) for (int k = 0; k < 4; k++) u4[k] = -u4[k]; float n = Hyp(u4[0], u4[1], u4[2]), g = n > 1e-6f ? 2 * Atan2(n, u4[3]) / n : 2; for (int k = 0; k < 3; k++) { offR[b + k] = u4[k] * g; offV[b + k] = Cl(vR[b + k], -9, 9) * .6f; } }
       for (int k = 0; k < 3; k++) { offP[k] = prevP[k] - p.pel[k]; offPV[k] = 0; }
@@ -93,7 +113,7 @@ public class Animatore {
       Mani();
     }
     for (int k = 0; k < 2; k++) Piedi(k, ((p.con >> k) & 1) != 0 && p.lift < .01f, dt);
-    { float k = 1 - Exp(-dt * 16); curl += (curlT - curl) * k; spread += (spreadT - spread) * k; }
+    Prese(dt); { float k = 1 - Exp(-dt * 16); curl += (curlT - curl) * k; spread += (spreadT - spread) * k; }
     foreach (var f in FING) { int i = f.i, pi = Par[i]; Axq(t4, f.ax[0], f.ax[1], f.ax[2], curl * f.k * (f.second ? 1.7f : 1.15f)); if (!f.second && spread != 0) { float g = Bones[i].EndsWith("l") ? -1 : 1; Axq(a4, f.pn[0], f.pn[1], f.pn[2], g * f.spread * spread); Mul(u4, 0, a4, 0, t4, 0); for (int k = 0; k < 4; k++) t4[k] = u4[k]; } Mul(G, i * 4, G, pi * 4, t4, 0); Pos(i); }
     if (traj != null) { if (ft == null) ft = new float[15]; float c = Cos(yaw), n = Sin(yaw), k = 1 - Exp(-dt * 30); for (int i = 0; i < 3; i++) { int b = (i == 0 ? BA[0] : i == 1 ? BA[1] : 0) * 3; float X = P[b], Y = P[b + 1], Z = P[b + 2]; if (!first && dt > 1e-4f) { float a = (X - fp[i * 3]) / dt / S, u = (Y - fp[i * 3 + 1]) / dt / S, d = (Z - fp[i * 3 + 2]) / dt / S; int q = i < 2 ? 6 + i * 3 : 12; ft[q] += (Cl(a * c - d * n, -9, 9) - ft[q]) * k; ft[q + 1] += (Cl(u, -9, 9) - ft[q + 1]) * k; ft[q + 2] += (Cl(a * n + d * c, -9, 9) - ft[q + 2]) * k; } if (i < 2) { float a = X - x, d = Z - z; ft[i * 3] = (a * c - d * n) / S; ft[i * 3 + 1] = Y / S; ft[i * 3 + 2] = (a * n + d * c) / S; } fp[i * 3] = X; fp[i * 3 + 1] = Y; fp[i * 3 + 2] = Z; } }
     first = false;
