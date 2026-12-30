@@ -17,6 +17,7 @@ public class Atleta {
       for (int f = 0; f < 5; f++) { string b = S + "Finger" + f; var al = Quaternion.FromToRotation(ha * (T[b + "1"].position - T[b].position), Off(F[f] + "_02_" + s)) * ha; Add(F[f] + "_01_" + s, b, al); Add(F[f] + "_02_" + s, b + "1", al); var t3 = T[b + "2"]; ossa.Add(new Osso { t = t3, i = Dati.B[F[f] + "_02_" + s], i1 = Dati.B[F[f] + "_01_" + s], terza = true, q = al * t3.rotation, local = T[b + "1"].InverseTransformPoint(t3.position) }); } }
     T.TryGetValue("LEye", out eyeL); T.TryGetValue("REye", out eyeR); if (eyeL) { eL0 = eyeL.localRotation; eR0 = eyeR.localRotation; } go.transform.localScale = Vector3.one * (K * scala);
   }
+  public IEnumerable<(string rb, int i, Quaternion q)> Mappa() { var L = new (string, int, Quaternion)[Dati.NB]; foreach (var o in ossa) if (!o.terza && o.i < Dati.NB) L[o.i] = (o.t.name.Replace("Bip01 ", ""), o.i, o.q); return L; }
   public Vector3 Pos(string b) { int i = Dati.B[b] * 3; return C(A.P[i], A.P[i + 1], A.P[i + 2]); }
   public void Applica() { var P = A.P; var G = A.G; for (int n = 0; n < ossa.Count; n++) { var o = ossa[n]; int i = o.i * 3; if (o.terza) { var g2 = Cq(G, o.i * 4); var g = g2 * (Quaternion.Inverse(Cq(G, o.i1 * 4)) * g2); o.t.rotation = g * o.q; } else o.t.SetPositionAndRotation(C(P[i], P[i + 1], P[i + 2]), Cq(G, o.i * 4) * o.q); } }
 }
