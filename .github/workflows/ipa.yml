@@ -1,0 +1,36 @@
+name: Nove Metri IPA
+on: { push: { branches: [xcode] }, workflow_dispatch: }
+permissions: { contents: write, actions: write }
+concurrency: { group: ipa, cancel-in-progress: true }
+jobs:
+  build:
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel, macos-26-intel] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      # Il primo Mac che si libera prende il lavoro, gli altri escono subito.
+      - id: turno
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/turno-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f sha="$GITHUB_SHA" > /dev/null 2>&1; then echo "mio=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.turno.outputs.mio == 'si'
+      - name: Progetto
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          x=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); [ -n "$x" ] && sudo xcode-select -s "$x"; xcodebuild -version; uname -m
+          mkdir p && cat pezzi/p.* | xz -d | tar x -C p; chmod -R u+x p/*.sh p/Il2CppOutputProject/IL2CPP/build || true
+      - name: IPA
+        if: steps.turno.outputs.mio == 'si'
+        run: |
+          cd p; xcodebuild archive -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/N.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=${{ github.run_number }} DEBUG_INFORMATION_FORMAT=dwarf COMPILER_INDEX_STORE_ENABLE=NO > "$RUNNER_TEMP/b.log" 2>&1 || { mkdir -p ../out; grep -E "error:|rror " "$RUNNER_TEMP/b.log" | sort -u | head -60 | tee ../out/errori.txt; tail -60 "$RUNNER_TEMP/b.log" >> ../out/errori.txt; exit 1; }
+          cd ..; mkdir -p Payload out; cp -R "$RUNNER_TEMP"/N.xcarchive/Products/Applications/*.app Payload/; zip -qry NoveMetri.ipa Payload; ls -la NoveMetri.ipa; split -b 45m NoveMetri.ipa out/ipa.; shasum -a 256 NoveMetri.ipa > out/somma.txt
+      - name: Salva
+        if: always() && steps.turno.outputs.mio == 'si'
+        run: |
+          mkdir -p out; cd out; [ -n "$(ls)" ] || exit 0; echo "${{ github.run_number }} ${{ job.status }} ${{ matrix.os }}" > numero.txt; git init -q -b ipa; git add -A; git -c user.name=Nove -c user.email=noreply@github.com commit -qm "Build ${{ github.run_number }}"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
+      - name: Ferma gli altri
+        if: always() && steps.turno.outputs.mio == 'si'
+        run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/turno-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true
+          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" || true
