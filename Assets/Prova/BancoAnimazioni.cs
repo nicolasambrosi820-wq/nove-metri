@@ -14,8 +14,25 @@ namespace Nove.Prova
     public sealed class BancoAnimazioni : MonoBehaviour
     {
         const string Modello = "Assets/Sorgenti/Sports_Male_02.fbx";
-        readonly string[] nomi = { "Fermo", "Cammina", "Corre", "Partenza", "Arresto", "Svolta", "Passo DX", "Passo SX" };
-        public AnimationClip[] clip = new AnimationClip[8];
+        readonly string[] nomi = { "Fermo", "Cammina", "Corre", "Partenza", "Arresto", "Svolta", "Passo DX", "Passo SX", "Transizioni", "Laterali" };
+        public AnimationClip[] clip = new AnimationClip[10];
+#if UNITY_EDITOR
+        public static readonly string[] Codici = { "ID","FW","FR","START","STOP","TURN","DX","SX","TR1","SW" };
+
+        public static AnimationClip Leggi(string id)
+        {
+            string path = "Assets/Sorgenti/Anim/Prova100STYLE/" + id + ".fbx";
+            if (!System.IO.File.Exists(path)) return null;
+            AnimationClip scelta = null;
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (asset is AnimationClip a && !a.name.StartsWith("__preview__") &&
+                    a.isHumanMotion && a.length > .1f && (id == "ID" || a.hasRootCurves || a.hasMotionCurves)
+                    && (!scelta || a.length > scelta.length)) scelta = a;
+            }
+            return scelta;
+        }
+#endif
         readonly List<Material> materiali = new List<Material>();
         readonly List<LineRenderer> ossa = new List<LineRenderer>();
         readonly List<Transform> estremi = new List<Transform>();
@@ -125,7 +142,21 @@ namespace Nove.Prova
             piedi[1] = atleta.GetBoneTransform(B.RightFoot);
             stato = "Avatar valido · " + elenco.Count + " ossa · controlla la T-pose in Rig > Configure";
             Debug.Log(stato);
-            Riparti(-1);
+            foreach (B osso in new[]{B.LeftUpperArm,B.RightUpperArm,B.LeftHand,B.RightHand,
+                B.LeftLowerLeg,B.RightLowerLeg,B.LeftFoot,B.RightFoot,B.LeftToes,B.RightToes})
+            {
+                var t = atleta.GetBoneTransform(osso);
+                Debug.Log(osso + " → " + (t ? t.name : "assente"));
+            }
+            foreach (var coppia in new[] { (B.LeftUpperArm,B.LeftHand), (B.RightUpperArm,B.RightHand) })
+            {
+                var asse = atleta.GetBoneTransform(coppia.Item2).position - atleta.GetBoneTransform(coppia.Item1).position;
+                float gradi = Mathf.Abs(90 - Vector3.Angle(asse,Vector3.up));
+                if (gradi > 8) Debug.LogWarning($"Posa iniziale {coppia.Item1}: braccio a {gradi:F1}° dall'orizzontale. Controlla la T-pose in Configure.");
+            }
+            Array.Resize(ref clip,Codici.Length);
+            for (int i = 0; i < Codici.Length; i++) clip[i] = Leggi(Codici[i]);
+            Riparti(clip[0] ? 0 : -1);
 #else
             Errore("Usa Play Mode nell’Editor.");
 #endif
@@ -184,7 +215,7 @@ namespace Nove.Prova
         void Update()
         {
             if (!atleta || (pausa && !passo)) return;
-            float dt = passo ? 1f/60 : Time.unscaledDeltaTime * velocita;
+            float dt = passo ? (classico || attiva < 0 ? 1f/60 : 1f/clip[attiva].frameRate) : Time.unscaledDeltaTime * velocita;
             passo = false;
             if (classico) Classico(dt);
             else if (grafo.IsValid())
@@ -235,12 +266,13 @@ namespace Nove.Prova
         {
             float s = Mathf.Clamp(Screen.width/1050f,.68f,1.4f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(s,s,1));
-            GUILayout.BeginArea(new Rect(8,8,265,Mathf.Min(440,Screen.height/s-16)),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(8,8,265,Mathf.Min(485,Screen.height/s-16)),GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("NOVE METRI   /   PROVA   " + tempo.ToString("F3") + " s");
             GUILayout.Label(classico ? "Animatore originale · ready" : stato);
+            if (!classico && attiva >= 0) GUILayout.Label(nomi[attiva] + " · prova singola");
             if (GUILayout.Button(classico ? "Torna a Humanoid" : "Confronta fermo originale"))
-            { classico = !classico; Riparti(-1); }
+            { classico = !classico; Riparti(classico || !clip[0] ? -1 : 0); }
             int v = GUILayout.Toolbar(vista,new[]{"Lato","Dietro","TV"});
             if (v != vista) { camere[vista].enabled = false; camere[v].enabled = true; vista = v; }
             for (int i = 0; i < nomi.Length; i++)
@@ -257,7 +289,7 @@ namespace Nove.Prova
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(pausa ? "Riprendi" : "Pausa")) pausa = !pausa;
-            if (GUILayout.Button("+1/60 s")) { pausa = true; passo = true; }
+            if (GUILayout.Button("+1 frame")) { pausa = true; passo = true; }
             if (GUILayout.Button("Reset")) Riparti(attiva);
             GUILayout.EndHorizontal();
             mostraOssa = GUILayout.Toggle(mostraOssa,"Scheletro Humanoid");
