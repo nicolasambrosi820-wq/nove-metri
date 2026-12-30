@@ -1,0 +1,14 @@
+using System.IO; using UnityEditor; using UnityEngine; using UnityEngine.Rendering; using UnityEngine.Rendering.Universal;
+public class ImportaAtleti : AssetPostprocessor {
+  void OnPreprocessTexture() { if (!assetPath.StartsWith("Assets/Resources/Atleti")) return; var t = (TextureImporter)assetImporter; t.maxTextureSize = 2048; t.anisoLevel = 8; t.mipmapEnabled = true; t.isReadable = false; if (assetPath.Contains("normal")) t.textureType = TextureImporterType.NormalMap; if (assetPath.Contains("specular")) t.sRGBTexture = false; if (assetPath.Contains("opacity")) { t.alphaIsTransparency = true; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .4f; } }
+  void OnPreprocessModel() { if (!assetPath.StartsWith("Assets/Resources/Atleti")) return; var m = (ModelImporter)assetImporter; m.materialImportMode = ModelImporterMaterialImportMode.None; m.animationType = ModelImporterAnimationType.Generic; m.isReadable = true; m.importAnimation = false; m.importBlendShapes = true; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk; m.optimizeGameObjects = false; m.meshCompression = ModelImporterMeshCompression.Off; m.skinWeights = ModelImporterSkinWeights.Standard; }
+}
+public static class Imposta {
+  public static void Urp() {
+    Directory.CreateDirectory("Assets/Impostazioni"); var rp = "Assets/Impostazioni/Render.asset"; var up = "Assets/Impostazioni/URP.asset"; var u = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(up);
+    if (!u) { var rd = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(rd, rp); rd.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset"); EditorUtility.SetDirty(rd); u = UniversalRenderPipelineAsset.Create(rd); AssetDatabase.CreateAsset(u, up); }
+    var s = new SerializedObject(u); void I(string n, int v) { var p = s.FindProperty(n); if (p != null) p.intValue = v; else Debug.Log("manca " + n); } void B(string n, bool v) { var p = s.FindProperty(n); if (p != null) p.boolValue = v; else Debug.Log("manca " + n); } void F(string n, float v) { var p = s.FindProperty(n); if (p != null) p.floatValue = v; else Debug.Log("manca " + n); }
+    I("m_MainLightShadowmapResolution", 4096); B("m_SoftShadowsSupported", true); I("m_SoftShadowQuality", 3); F("m_ShadowDistance", 32); I("m_ShadowCascadeCount", 2); I("m_MSAA", 4); B("m_SupportsHDR", true); I("m_AdditionalLightsRenderingMode", 1); I("m_AdditionalLightsPerObjectLimit", 4); B("m_AdditionalLightShadowsSupported", true); F("m_ShadowDepthBias", .6f); F("m_ShadowNormalBias", .5f); s.ApplyModifiedProperties();
+    GraphicsSettings.defaultRenderPipeline = u; QualitySettings.renderPipeline = u; QualitySettings.skinWeights = SkinWeights.FourBones; PlayerSettings.colorSpace = ColorSpace.Linear; AssetDatabase.SaveAssets();
+  }
+}
