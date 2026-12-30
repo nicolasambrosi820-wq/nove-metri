@@ -35,7 +35,7 @@ public class Mondo {
 
   // ---------- un fotogramma
   public void Frame(float dt) {
-    var p = m.prompt; float w = 1; bool mio = !demo; if (mio && p != null) { if (p.tipo == "set" && m.pick == null) w = .5f; else if (p.tipo == "first" && p.hard) w = .62f; else if (p.tipo == "att") w = .82f; } else if (mio && m.carriera && m.Io == null && m.state != "point") w = 1.7f; if (rallenta > 0) { rallenta -= dt; w = .28f; } ts += (w - ts) * (1 - Mathf.Exp(-dt * 14)); float d = dt * ts; if (fermo > 0) { fermo -= dt; d *= .06f; }
+    var p = m.prompt; float w = 1; bool mio = !demo; if (mio && p != null) { if (p.tipo == "set" && m.pick == null) w = .5f; else if (p.tipo == "first" && p.hard) w = .62f; else if (p.tipo == "att") w = .82f; } else if (mio && m.carriera && m.Io == null && m.state != "point") w = 1.7f; if (rallenta > 0) { rallenta -= dt; w = .28f; } ts += (w - ts) * (1 - Mathf.Exp(-dt * 14)); float d = dt * ts; if (fermo > 0) { fermo -= dt; d *= .06f; } Muscoli.Dt = Mathf.Max(d, 1e-3f);
     acc += d; const float H = 1 / 120f; int g = 0; while (acc >= H && g++ < 30) { acc -= H; m.Step(H); } if (g >= 30) acc = 0; lerp = acc / H; extra = acc; Eventi(); Attori(d); ora += d; Camera2(dt); arena.Frame(d, ora); Segnali(); Applica();
   }
   void Eventi() {
@@ -118,7 +118,7 @@ public class Mondo {
     { if (m.state == "toss" && S.act == null) { Tieni(a, S.yaw, out hx, out hy, out hz); } mano2 = 1; float f = 1 - Mathf.Exp(-dt * 40); if (Mathf.Abs(b.x - hx) + Mathf.Abs(b.z - hz) > .8f) f = 1; b.x += (hx - b.x) * f; b.y += (hy - b.y) * f; b.z += (hz - b.z) * f; }
   }
   void Libera2() { bool er = modo == "eroe"; var o = cam.transform.position; foreach (var A in attori) { bool via = !er && (A.a.Pos("spine_03") - o).magnitude < 1.4f; if (er && A.p != eroe) { var q = A.a.Pos("spine_03"); var h = attori.First(x => x.p == eroe).a.Pos("spine_03"); var d = (h - o); float L0 = d.magnitude; d /= L0; float t = Vector3.Dot(q - o, d); via = t < L0 - .3f && ((q - o) - d * t).magnitude < .95f || (q - o).magnitude < 1.3f; } foreach (var r in A.a.R) if (r.enabled == via) r.enabled = !via; } }
-  void Applica() { Libera2(); foreach (var A in attori) A.a.Applica(); foreach (var B in panca) B?.a.a.Applica(); foreach (var B in ragazzi) B.a.a.Applica(); arbitro.go.transform.position = Vector3.zero; arbitro.ApplicaA(new Vector3(6.35f, 1.22f, 0), -90); }
+  void Applica() { Libera2(); foreach (var A in attori) { var a = A.p?.act; float c = 0; if (a != null && (a.n == "spike" || a.n == "serve" || a.n == "block" || a.n == "dive" || a.n == "jset")) { float dt = m.t - a.tc; c = dt < 0 ? Mathf.Clamp01(1 + dt / .30f) : Mathf.Clamp01(1 - dt / .35f); } A.a.Colpo = c; if (A.a.M != null) { A.a.M.sforzo = a != null && (a.n == "spike" || a.n == "serve" || a.n == "dive") ? c : c * .35f; float f0 = m.state == "rally" ? .5f : 1; A.a.M.fiato += (f0 - A.a.M.fiato) * .01f; } A.a.Applica(); } foreach (var B in panca) B?.a.a.Applica(); foreach (var B in ragazzi) B.a.a.Applica(); arbitro.go.transform.position = Vector3.zero; arbitro.ApplicaA(new Vector3(6.35f, 1.22f, 0), -90); }
 
   // ---------- telecamera
   void Camera2(float dt) {
