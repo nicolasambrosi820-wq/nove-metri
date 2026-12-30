@@ -154,6 +154,16 @@ namespace Nove.Prova
                 float gradi = Mathf.Abs(90 - Vector3.Angle(asse,Vector3.up));
                 if (gradi > 8) Debug.LogWarning($"Posa iniziale {coppia.Item1}: braccio a {gradi:F1}° dall'orizzontale. Controlla la T-pose in Configure.");
             }
+            if (attacchi == null || attacchi.Length == 0)
+            {
+                var manuale = Nove.AttaccoInCampo.Leggi();
+                if (manuale)
+                {
+                    attacchi = new[] { new Ripresa { registrazione = manuale, passi = 4,
+                        stacco = 84, colpo = 105, atterraggio = 126 } };
+                    stato += " · attacco manuale di prova";
+                }
+            }
             Array.Resize(ref clip,Codici.Length);
             for (int i = 0; i < Codici.Length; i++) clip[i] = Leggi(Codici[i]);
             Riparti(clip[0] ? 0 : -1);

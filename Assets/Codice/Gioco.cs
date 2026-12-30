@@ -51,7 +51,34 @@ public class Gioco : MonoBehaviour {
 
   // ---------- partita
   static Opz Opzioni(Club A, Club B, int dur, int liv, string modo) { var b = Squadre.Rosa(B); float d = liv == 0 ? -2 : liv == 1 ? 10 : 20; foreach (var s in b) foreach (var k in Squadre.AT) s.at[k] = Mathf.Clamp(s.at[k] + d, 20, 97); return new Opz { squadre = new[] { Squadre.Rosa(A), b }, nomi = new[] { A.citta, B.citta }, punti = dur == 2 ? 25 : 15, set = dur + 1, livello = liv == 0 ? .45f : liv == 1 ? .75f : 1, compagni = liv == 0 ? .55f : .5f, aiuto = liv == 0 ? 1.15f : 1, modo = modo }; }
-  void Nuovo(bool demo) { w?.Distruggi(); var A = Squadre.Tutte[casa]; var B = Squadre.Tutte[ospiti]; w = new Mondo(A, B, Opzioni(A, B, durata, livello, demo ? null : "squadra"), cam, demo); w.suEvento = Evento; finita = false; pausa = false; if (!demo) { nA.text = A.sigla.Length > 8 ? A.sigla.Substring(0, 8) : A.sigla; nB.text = B.sigla.Length > 8 ? B.sigla.Substring(0, 8) : B.sigla; cA.color = Mondo.Hx(A.casa[0]); cB.color = Mondo.Hx(B.casa[0]); Punteggio(); } }
+#if UNITY_EDITOR
+  [UnityEditor.MenuItem("Nove Metri/Partita/Alzata alta 6 contro 6")]
+  static void ProvaAlzataAlta() {
+    var gioco = FindAnyObjectByType<Gioco>();
+    if (!Application.isPlaying || !gioco || gioco.w == null || !gioco.w.demo) {
+      Debug.LogWarning("Apri il menu iniziale di Gioco in Play Mode.");
+      return;
+    }
+    try {
+      ProvaSchiacciatore.Attiva = true;
+      gioco.Nuovo(false,true);
+      gioco.w.AvviaAlzataAlta();
+      Pulisci(gioco.menu);
+      gioco.hud.gameObject.SetActive(true);
+    } catch (Exception errore) {
+      Debug.LogException(errore);
+      gioco.Demo();
+      gioco.Menu();
+    }
+  }
+#endif
+  void Nuovo(bool demo, bool prova = false) { w?.Distruggi(); var A = Squadre.Tutte[casa]; var B = Squadre.Tutte[ospiti]; var opzioni = Opzioni(A, B, durata, livello, demo ? null : "squadra");
+    // Una sola rosa temporanea. Mantiene la scala metrica e la mano del gesto originale.
+    if (prova) {
+      opzioni.squadre[0][1].scala = 1f/Atleta.K;
+      opzioni.squadre[0][1].mancino = false;
+    }
+    w = new Mondo(A, B, opzioni, cam, demo); w.suEvento = Evento; finita = false; pausa = false; if (!demo) { nA.text = A.sigla.Length > 8 ? A.sigla.Substring(0, 8) : A.sigla; nB.text = B.sigla.Length > 8 ? B.sigla.Substring(0, 8) : B.sigla; cA.color = Mondo.Hx(A.casa[0]); cB.color = Mondo.Hx(B.casa[0]); Punteggio(); } }
   void Demo() { Nuovo(true); hud.gameObject.SetActive(false); }
   void Gioca() { PlayerPrefs.SetInt("casa", casa); PlayerPrefs.SetInt("ospiti", ospiti); PlayerPrefs.SetInt("livello", livello); PlayerPrefs.SetInt("durata", durata); PlayerPrefs.Save(); Pulisci(menu); Nuovo(false); hud.gameObject.SetActive(true); }
   void Punteggio() { var t = w.m.team; pA.text = t[0].score.ToString(); pB.text = t[1].score.ToString(); bool s = w.m.o.set > 1; sA.text = s ? t[0].sets.ToString() : ""; sB.text = s ? t[1].sets.ToString() : ""; batA.enabled = w.m.serving == 0; batB.enabled = w.m.serving == 1; }

@@ -96,3 +96,29 @@ Per controllare nella cartella del progetto le dieci importazioni, i tempi, la p
 ## Fonti valutate per la schiacciata
 
 [MADS, City University of Hong Kong](https://visal.cs.cityu.edu.hk/research/mads/) documenta pallavolo e dati 3D di 19 articolazioni nel [README](https://visal.cs.cityu.edu.hk/static/downloads/MADS/README.txt). Non è confermata una sequenza completa a quattro passi con permesso di adattamento commerciale e redistribuzione pubblica. Nessun dato MADS incluso.
+
+## QuattroPassi.fbx
+
+Studio manuale originale per Nove Metri. La sequenza conta 166 campioni a 60 Hz. Il rig usa le proporzioni misurate su Sports_Male_02. Il file contiene solo lo scheletro e le curve, senza filmati, registrazioni MADS o movimenti 100STYLE. Per le proporzioni Rocketbox si conserva l'avviso seguente.
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
