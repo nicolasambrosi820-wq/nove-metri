@@ -8,7 +8,9 @@ public class Gioco : MonoBehaviour {
   static readonly string[] LIV = { "Amatore", "Agonista", "Campione" }, DUR = { "1 set a 15", "2 su 3 a 15", "3 su 5 a 25" };
   static readonly Color Notte = new Color(.035f, .055f, .11f, .93f), Oro = new Color(1, .83f, .20f), Bianco = Color.white, Azz = new Color(.16f, .42f, .95f);
 
-  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Via() { if (FindAnyObjectByType<Gioco>()) return; new GameObject("Gioco").AddComponent<Gioco>(); }
+  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Via() {
+    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == "Assets/Prova/ProvaAnimazioni.unity") return;
+    if (FindAnyObjectByType<Gioco>()) return; new GameObject("Gioco").AddComponent<Gioco>(); }
   void Awake() {
     Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0; Screen.sleepTimeout = SleepTimeout.NeverSleep; verticale = PlayerPrefs.GetInt("verticale", VERTICALE ? 1 : 0) == 1; casa = PlayerPrefs.GetInt("casa", 2); ospiti = PlayerPrefs.GetInt("ospiti", 3); livello = PlayerPrefs.GetInt("livello", 1); durata = PlayerPrefs.GetInt("durata", 0); Orienta(); F = Resources.Load<Font>("Font/SairaB");
     cam = Camera.main; if (!cam) { cam = new GameObject("camera").AddComponent<Camera>(); cam.tag = "MainCamera"; } if (!cam.GetComponent<AudioListener>()) cam.gameObject.AddComponent<AudioListener>(); Regia.Camera(cam); suoni = new Suoni(gameObject);

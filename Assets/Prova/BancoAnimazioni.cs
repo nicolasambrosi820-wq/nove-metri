@@ -1,0 +1,276 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using B = UnityEngine.HumanBodyBones;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
+namespace Nove.Prova
+{
+    // Banco per Play Mode. Il gioco continua a usare l'animatore originale.
+    public sealed class BancoAnimazioni : MonoBehaviour
+    {
+        const string Modello = "Assets/Sorgenti/Sports_Male_02.fbx";
+        readonly string[] nomi = { "Fermo", "Cammina", "Corre", "Partenza", "Arresto", "Svolta", "Passo DX", "Passo SX" };
+        public AnimationClip[] clip = new AnimationClip[8];
+        readonly List<Material> materiali = new List<Material>();
+        readonly List<LineRenderer> ossa = new List<LineRenderer>();
+        readonly List<Transform> estremi = new List<Transform>();
+        readonly LineRenderer[] tracce = new LineRenderer[2];
+        readonly Transform[] piedi = new Transform[2];
+        readonly Camera[] camere = new Camera[3];
+        Animator atleta;
+        PlayableGraph grafo;
+        AnimationClipPlayable lettore;
+        Atleta vecchio;
+        int vista, attiva = -1;
+        float velocita = 1, tempo;
+        bool pausa, passo, mostraOssa, mostraPiedi = true, classico;
+        string stato = "Caricamento";
+        Material bianco;
+        Vector2 scroll;
+
+        Material Colore(Color c, bool lit = false)
+        {
+            var m = new Material(Shader.Find(lit ? "Universal Render Pipeline/Lit" : "Universal Render Pipeline/Unlit"));
+            m.color = c;
+            materiali.Add(m);
+            return m;
+        }
+
+        void Rettangolo(float x, float z, float w, float h, Material mat, float y = 0)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(g.GetComponent<Collider>());
+            g.transform.position = new Vector3(x, y - .025f, z);
+            g.transform.localScale = new Vector3(w, .05f, h);
+            g.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        LineRenderer Linea(Material mat, float larghezza)
+        {
+            var r = new GameObject("Diagnostica").AddComponent<LineRenderer>();
+            r.sharedMaterial = mat;
+            r.widthMultiplier = larghezza;
+            r.positionCount = 0;
+            r.useWorldSpace = true;
+            return r;
+        }
+
+        void Start()
+        {
+            bianco = Colore(Color.white);
+            Rettangolo(0, 0, 28, 36, Colore(new Color(.05f,.23f,.27f)), -.008f);
+            Rettangolo(0, 0, 9, 18, Colore(new Color(.73f,.39f,.21f)));
+            foreach (float z in new float[] { -9,-3,0,3,9 }) Rettangolo(0,z,9,.05f,bianco,.001f);
+            foreach (float x in new float[] { -4.5f,4.5f }) Rettangolo(x,0,.05f,18,bianco,.001f);
+            var sole = new GameObject("Luce").AddComponent<Light>();
+            sole.type = LightType.Directional;
+            sole.intensity = 1.35f;
+            sole.transform.rotation = Quaternion.Euler(48, -32, 0);
+            for (int i = 0; i < 3; i++)
+            {
+                var c = camere[i] = new GameObject(new[] {"Laterale","Dietro","TV"}[i]).AddComponent<Camera>();
+                c.enabled = i == 0;
+                c.clearFlags = CameraClearFlags.SolidColor;
+                c.backgroundColor = new Color(.05f,.08f,.13f);
+                c.fieldOfView = 40;
+                c.nearClipPlane = .05f;
+            }
+            tracce[0] = Linea(Colore(Color.cyan), .018f);
+            tracce[1] = Linea(Colore(Color.yellow), .018f);
+#if UNITY_EDITOR
+            var modello = AssetDatabase.LoadAssetAtPath<GameObject>(Modello);
+            if (!modello) { Errore("FBX mancante: " + Modello); return; }
+            var go = Instantiate(modello);
+            atleta = go.GetComponent<Animator>();
+            if (!atleta) atleta = go.AddComponent<Animator>();
+            if (!atleta.avatar) atleta.avatar = AssetDatabase.LoadAssetAtPath<Avatar>(Modello);
+            if (!atleta.avatar || !atleta.avatar.isValid || !atleta.avatar.isHuman)
+            { Errore("Avatar non valido. Rig > Configure su Sports_Male_02."); return; }
+            atleta.applyRootMotion = true;
+            atleta.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            atleta.Rebind();
+            var tinta = Colore(new Color(.72f,.81f,.94f), true);
+            foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var m = r.sharedMaterials;
+                for (int i = 0; i < m.Length; i++) m[i] = tinta;
+                r.sharedMaterials = m;
+                r.updateWhenOffscreen = true;
+            }
+            var elenco = new HashSet<Transform>();
+            for (int i = 0; i < HumanTrait.BoneCount; i++)
+            {
+                var t = atleta.GetBoneTransform((B)i);
+                if (t) elenco.Add(t);
+                else if (HumanTrait.RequiredBone(i)) { Errore("Osso obbligatorio assente: " + (B)i); return; }
+            }
+            var verde = Colore(Color.green);
+            foreach (var t in elenco)
+            {
+                var p = t.parent;
+                while (p && !elenco.Contains(p)) p = p.parent;
+                if (!p) continue;
+                estremi.Add(p);
+                estremi.Add(t);
+                var linea = Linea(verde,.015f);
+                linea.positionCount = 2;
+                ossa.Add(linea);
+            }
+            piedi[0] = atleta.GetBoneTransform(B.LeftFoot);
+            piedi[1] = atleta.GetBoneTransform(B.RightFoot);
+            stato = "Avatar valido · " + elenco.Count + " ossa · controlla la T-pose in Rig > Configure";
+            Debug.Log(stato);
+            Riparti(-1);
+#else
+            Errore("Usa Play Mode nell’Editor.");
+#endif
+        }
+
+        void Errore(string motivo)
+        {
+            stato = motivo;
+            Debug.LogError(motivo);
+            enabled = false;
+        }
+
+        void Riparti(int indice)
+        {
+            if (grafo.IsValid()) grafo.Destroy();
+            attiva = indice;
+            tempo = 0;
+            passo = false;
+            foreach (var r in tracce) r.positionCount = 0;
+            atleta.gameObject.SetActive(!classico);
+            if (vecchio != null) vecchio.go.SetActive(classico);
+            if (classico)
+            {
+                if (vecchio == null)
+                {
+                    if (!Dati.Ready) Dati.Load(Resources.Load<TextAsset>("dati").bytes);
+                    vecchio = new Atleta(Resources.Load<GameObject>("Atleti/Corpo"),1,false);
+                    foreach (var r in vecchio.R) r.sharedMaterial = bianco;
+                }
+                vecchio.A.at = 0;
+                vecchio.A.stance = "ready";
+                Classico(0);
+                return;
+            }
+            atleta.Rebind();
+            // Solo reset esplicito tra prove indipendenti.
+            atleta.transform.SetPositionAndRotation(new Vector3(0,0,4),Quaternion.Euler(0,180,0));
+            if (indice < 0) return;
+            grafo = PlayableGraph.Create("Prova singola");
+            grafo.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            var uscita = AnimationPlayableOutput.Create(grafo,"Atleta",atleta);
+            lettore = AnimationClipPlayable.Create(grafo,clip[indice]);
+            lettore.SetApplyFootIK(false);
+            lettore.SetApplyPlayableIK(false);
+            uscita.SetSourcePlayable(lettore);
+            grafo.Play();
+            grafo.Evaluate(0);
+        }
+
+        void Classico(float dt)
+        {
+            vecchio.A.Update(dt,0,4,Mathf.PI,0,null);
+            vecchio.Applica();
+        }
+
+        void Update()
+        {
+            if (!atleta || (pausa && !passo)) return;
+            float dt = passo ? 1f/60 : Time.unscaledDeltaTime * velocita;
+            passo = false;
+            if (classico) Classico(dt);
+            else if (grafo.IsValid())
+            {
+                dt = Mathf.Min(dt,clip[attiva].length-tempo);
+                if (dt <= 0) { pausa = true; return; }
+                grafo.Evaluate(dt);
+            }
+            else return;
+            tempo += dt;
+        }
+
+        void LateUpdate()
+        {
+            if (!atleta) return;
+            var centro = classico ? new Vector3(0,0,4) : atleta.transform.position;
+            var rot = classico ? Quaternion.Euler(0,180,0) : atleta.transform.rotation;
+            var c = camere[vista];
+            var mira = centro + Vector3.up;
+            c.transform.position = vista == 2 ? new Vector3(8,6,11) :
+                mira + rot * (vista == 0 ? Vector3.right : Vector3.back) * 4.5f;
+            c.transform.LookAt(mira);
+            for (int i = 0; i < ossa.Count; i++)
+            {
+                var r = ossa[i];
+                r.enabled = mostraOssa && !classico;
+                if (!r.enabled) continue;
+                for (int k = 0; k < 2; k++)
+                {
+                    var p = estremi[i*2+k].position;
+                    r.SetPosition(k, Vector3.Lerp(p,c.transform.position,.16f));
+                }
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                var r = tracce[i];
+                r.enabled = mostraPiedi;
+                var p = classico ? vecchio.Pos(i == 0 ? "foot_l" : "foot_r") : piedi[i].position;
+                p.y = .012f;
+                int n = r.positionCount;
+                if (n >= 4096 || (n > 0 && (r.GetPosition(n-1)-p).sqrMagnitude < .000001f)) continue;
+                r.positionCount = n+1;
+                r.SetPosition(n,p);
+            }
+        }
+
+        void OnGUI()
+        {
+            float s = Mathf.Clamp(Screen.width/1050f,.68f,1.4f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s,s,1));
+            GUILayout.BeginArea(new Rect(8,8,265,Mathf.Min(440,Screen.height/s-16)),GUI.skin.box);
+            scroll = GUILayout.BeginScrollView(scroll);
+            GUILayout.Label("NOVE METRI   /   PROVA   " + tempo.ToString("F3") + " s");
+            GUILayout.Label(classico ? "Animatore originale · ready" : stato);
+            if (GUILayout.Button(classico ? "Torna a Humanoid" : "Confronta fermo originale"))
+            { classico = !classico; Riparti(-1); }
+            int v = GUILayout.Toolbar(vista,new[]{"Lato","Dietro","TV"});
+            if (v != vista) { camere[vista].enabled = false; camere[v].enabled = true; vista = v; }
+            for (int i = 0; i < nomi.Length; i++)
+            {
+                if (i%2 == 0) GUILayout.BeginHorizontal();
+                GUI.enabled = !classico && i < clip.Length && clip[i] && clip[i].isHumanMotion;
+                if (GUILayout.Button(nomi[i],GUILayout.Width(108))) { pausa = false; Riparti(i); }
+                GUI.enabled = true;
+                if (i%2 == 1) GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginHorizontal();
+            foreach (float x in new[]{1f,.5f,.25f})
+                if (GUILayout.Button((velocita == x ? "• " : "") + x + "x")) velocita = x;
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(pausa ? "Riprendi" : "Pausa")) pausa = !pausa;
+            if (GUILayout.Button("+1/60 s")) { pausa = true; passo = true; }
+            if (GUILayout.Button("Reset")) Riparti(attiva);
+            GUILayout.EndHorizontal();
+            mostraOssa = GUILayout.Toggle(mostraOssa,"Scheletro Humanoid");
+            mostraPiedi = GUILayout.Toggle(mostraPiedi,"Tracce SX ciano / DX giallo");
+            if (!classico && attiva < 0) GUILayout.Label("Posa iniziale · grigio = clip assente");
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        void OnDestroy()
+        {
+            if (grafo.IsValid()) grafo.Destroy();
+            foreach (var m in materiali) Destroy(m);
+        }
+    }
+}
