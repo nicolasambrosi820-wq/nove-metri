@@ -7,7 +7,9 @@ public class Atleta {
   static readonly string[] F = { "thumb", "index", "middle", "ring", "pinky" };
   static Vector3 C(float x, float y, float z) => new Vector3(-x, y, z); public static Quaternion Cq(float[] q, int i) => new Quaternion(q[i], -q[i + 1], -q[i + 2], q[i + 3]);
   static Vector3 Off(string a) { int i = Dati.B[a] * 3; return C(Dati.Off[i], Dati.Off[i + 1], Dati.Off[i + 2]); }
-  public Atleta(GameObject prefab, float scala, bool mancino) {
+  internal readonly DitaPartita dita;
+  public Atleta(GameObject prefab, float scala, bool mancino) : this(prefab, scala, mancino, false) {}
+  internal Atleta(GameObject prefab, float scala, bool mancino, bool prova) {
     A = new Animatore(scala, mancino); go = Object.Instantiate(prefab); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); go.transform.localScale = Vector3.one; foreach (var t in go.GetComponentsInChildren<Transform>()) T[t.name.Replace("Bip01 ", "")] = t; R = go.GetComponentsInChildren<SkinnedMeshRenderer>(); foreach (var r in R) { r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4; }
     void Add(string mine, string rb, Quaternion al) { var t = T[rb]; ossa.Add(new Osso { t = t, i = Dati.B[mine], q = al * t.rotation }); }
     Quaternion Dir(string rb, string child, string myChild) => Quaternion.FromToRotation(T[child].position - T[rb].position, Off(myChild)); var id = Quaternion.identity;
@@ -15,6 +17,7 @@ public class Atleta {
     foreach (var s in new[] { "l", "r" }) { string S = s == "l" ? "L " : "R "; Add("clavicle_" + s, S + "Clavicle", id); Add("upperarm_" + s, S + "UpperArm", Dir(S + "UpperArm", S + "Forearm", "lowerarm_" + s)); Add("lowerarm_" + s, S + "Forearm", Dir(S + "Forearm", S + "Hand", "hand_" + s)); Add("thigh_" + s, S + "Thigh", Dir(S + "Thigh", S + "Calf", "calf_" + s)); Add("calf_" + s, S + "Calf", Dir(S + "Calf", S + "Foot", "foot_" + s)); Add("foot_" + s, S + "Foot", id); Add("ball_" + s, S + "Toe0", id);
       Quaternion Fr(Vector3 d, Vector3 i, Vector3 p) => Quaternion.LookRotation(d, Vector3.Cross(d, i - p)); var h = T[S + "Hand"].position; var ha = Fr(Off("middle_01_" + s), Off("index_01_" + s), Off("pinky_01_" + s)) * Quaternion.Inverse(Fr(T[S + "Finger2"].position - h, T[S + "Finger1"].position - h, T[S + "Finger4"].position - h)); Add("hand_" + s, S + "Hand", ha);
       for (int f = 0; f < 5; f++) { string b = S + "Finger" + f; var al = Quaternion.FromToRotation(ha * (T[b + "1"].position - T[b].position), Off(F[f] + "_02_" + s)) * ha; Add(F[f] + "_01_" + s, b, al); Add(F[f] + "_02_" + s, b + "1", al); var t3 = T[b + "2"]; ossa.Add(new Osso { t = t3, i = Dati.B[F[f] + "_02_" + s], i1 = Dati.B[F[f] + "_01_" + s], terza = true, q = al * t3.rotation, local = T[b + "1"].InverseTransformPoint(t3.position) }); } }
+    if (prova) dita = new DitaPartita(T);
     T.TryGetValue("LEye", out eyeL); T.TryGetValue("REye", out eyeR); if (eyeL) { eL0 = eyeL.localRotation; eR0 = eyeR.localRotation; } if (prefab.name == "Corpo") M = new Muscoli(go, R); go.transform.localScale = Vector3.one * (K * scala);
   }
   public IEnumerable<(string rb, int i, Quaternion q)> Mappa() { var L = new (string, int, Quaternion)[Dati.NB]; foreach (var o in ossa) if (!o.terza && o.i < Dati.NB) L[o.i] = (o.t.name.Replace("Bip01 ", ""), o.i, o.q); return L; }

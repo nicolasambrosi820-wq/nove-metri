@@ -13,7 +13,7 @@ public class Mondo {
   public static Colori[] LiberoK; static Colori Libero(Colori k) { bool chiara = k.a.grayscale > .5f; Color a = chiara ? Hx("#14171f") : Hx("#f2f3f5"); return new Colori { a = a, a2 = chiara ? Hx("#2a303c") : Hx("#d5d9e0"), b = k.a, n = chiara ? Color.white : Hx("#14171d"), s = k.s, scritta = k.scritta }; }
   public Mondo(Club A, Club B, Opz o, Camera c, bool demo = false) {
     this.demo = demo; cam = c; club = new[] { A, B }; if (!Dati.Ready) Dati.Load(Resources.Load<TextAsset>("dati").bytes); { var mv = Resources.Load<TextAsset>("mm_vere"); if (mv) Animatore.Vere(mv.text); } m = new Partita(o); arena = new Arena(A); kit[0] = K(A.casa, A.sigla); kit[1] = K(Dis(A.casa[0], B.casa[0]) > .66f || Dis(A.casa[0], B.casa[0]) > Dis(A.casa[0], B.fuori[0]) ? B.casa : B.fuori, B.sigla); kitL[0] = LiberoK?[0] ?? Libero(kit[0]); kitL[1] = LiberoK?[1] ?? Libero(kit[1]);
-    var pf = Resources.Load<GameObject>("Atleti/Corpo"); foreach (var p in m.P) { var at = new Attore { p = p, a = new Atleta(pf, p.d.scala, p.d.mancino), stile = p.slot * 5 + p.side * 3, blink = Random.value * 3 }; attori.Add(at); Vesti(at); }
+    var pf = Resources.Load<GameObject>("Atleti/Corpo"); foreach (var p in m.P) { var at = new Attore { p = p, a = new Atleta(pf, p.d.scala, p.d.mancino, !demo && p.side == 0 && p.slot == 1), stile = p.slot * 5 + p.side * 3, blink = Random.value * 3 }; attori.Add(at); Vesti(at); }
     for (int s = 0; s < 2; s++) { var T = m.team[s]; if (T.lib == null) continue; var dentro = T.P.FirstOrDefault(q => q.lib); var d0 = dentro != null ? dentro.bas : T.lib; var at = new Attore { a = new Atleta(pf, d0.scala, d0.mancino), stile = 2 + s }; panca[s] = new Panchina { a = at, side = s, x = Partita.Sg(s) * Partita.PANX, z = Partita.Sg(s) * Partita.PANZ, yaw = s == 0 ? Mathf.PI / 2 : -Mathf.PI / 2 }; Vesti(at, d0, s, d0 == T.lib); }
     arbitro = new Atleta(pf, .93f, false); { var k = new Colori { a = Hx("#f4f6f8"), a2 = Hx("#dfe4ea"), b = Hx("#1c2a4a"), n = new Color(0, 0, 0, 0), s = Hx("#161c28"), scritta = " " }; foreach (var r in arbitro.R) { r.sharedMesh = Divisa.Corpo(4); r.sharedMaterials = Divisa.Materiali(4, k, " ", " "); } arbitro.A.stance = "stand"; }
     for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1 : -1; var at = new Attore { a = new Atleta(pf, .88f, false), stile = 3 + i }; var k = new Colori { a = Hx("#1a56c4"), a2 = Hx("#174bab"), b = Hx("#10131b"), n = new Color(0, 0, 0, 0), s = Hx("#e8eaee"), scritta = " " }; int te = i == 0 ? 3 : 5; foreach (var r in at.a.R) { r.sharedMesh = Divisa.Corpo(te); r.sharedMaterials = Divisa.Materiali(te, k, " ", " "); } at.a.A.stance = "stand"; var g = new Panchina { a = at, side = i, x = sg * 6.9f, z = sg * 10.6f, yaw = i == 0 ? -PIg * .75f : PIg * .25f }; g.casaX = g.tx = g.x; g.casaZ = g.tz = g.z; g.casaY = g.yaw; ragazzi.Add(g); }
@@ -36,11 +36,11 @@ public class Mondo {
   // ---------- un fotogramma
   public void Frame(float dt) {
     var p = m.prompt; float w = 1; bool mio = !demo; if (mio && p != null) { if (p.tipo == "set" && m.pick == null) w = .5f; else if (p.tipo == "first" && p.hard) w = .62f; else if (p.tipo == "att") w = .82f; } else if (mio && m.carriera && m.Io == null && m.state != "point") w = 1.7f; if (rallenta > 0) { rallenta -= dt; w = .28f; } ts += (w - ts) * (1 - Mathf.Exp(-dt * 14)); float d = dt * ts; if (fermo > 0) { fermo -= dt; d *= .06f; } Muscoli.Dt = Mathf.Max(d, 1e-3f);
-    acc += d; const float H = 1 / 120f; int g = 0; while (acc >= H && g++ < 30) { acc -= H; m.Step(H); } if (g >= 30) acc = 0; lerp = acc / H; extra = acc; Eventi(); Attori(d); ora += d; Camera2(dt); arena.Frame(d, ora); Segnali(); Applica();
+    acc += d; const float H = 1 / 120f; int g = 0; while (acc >= H && g++ < 30) { acc -= H; m.Step(H); } if (g >= 30) acc = 0; lerp = acc / H; extra = acc; Eventi(); Attori(d); ora += d; Camera2(dt); arena.Frame(d, ora); Segnali(); Applica(d);
   }
   void Eventi() {
     var L2 = m.ev.ToArray(); m.ev.Clear(); foreach (var e in L2) { switch (e.tipo) {
-      case "cambio": { var a = attori.First(x => x.p == e.p); if (a.vista == e.p.d) break; var b = panca[e.p.side]; if (b == null) { Vesti(a); break; } a.a.A.Radice(out var ex, out var ez, out var ey); var corpo = a.a; var vis = a.vista; a.a = b.a.a; a.vista = b.a.vista; b.a.a = corpo; b.a.vista = vis; b.x = float.IsNaN(ex) ? b.x : ex; b.z = float.IsNaN(ex) ? b.z : ez; b.yaw = ey; b.vx = b.vz = 0; corpo.A.Stop(); if (a.vista != e.p.d) Vesti(a); e.p.actNew = false; break; } case "battuta": arena.Esulta(.2f); break; case "colpo": arena.Esulta(.25f); break; case "botta": fermo = !demo && m.Mine(e.p) ? .055f : .03f; if (!demo && m.Mine(e.p)) { rallenta = .2f; scossa = 1; } else scossa = .4f; break;
+      case "cambio": { var a = attori.First(x => x.p == e.p); if (a.vista == e.p.d) break; var b = panca[e.p.side]; if (b == null) { Vesti(a); break; } a.a.A.Radice(out var ex, out var ez, out var ey); if (a.a.dita != null) RipristinaProva(); var corpo = a.a; var vis = a.vista; a.a = b.a.a; a.vista = b.a.vista; b.a.a = corpo; b.a.vista = vis; b.x = float.IsNaN(ex) ? b.x : ex; b.z = float.IsNaN(ex) ? b.z : ez; b.yaw = ey; b.vx = b.vz = 0; corpo.A.Stop(); if (a.vista != e.p.d) Vesti(a); e.p.actNew = false; break; } case "battuta": arena.Esulta(.2f); break; case "colpo": arena.Esulta(.25f); break; case "botta": fermo = !demo && m.Mine(e.p) ? .055f : .03f; if (!demo && m.Mine(e.p)) { rallenta = .2f; scossa = 1; } else scossa = .4f; break;
       case "muro": if (e.stuff) { fermo = .06f; arena.Esulta(.6f); } arena.ColpoRete(e.x, e.y, .10f); scossa = .7f; break; case "contesa": fermo = .08f; scossa = .5f; break; case "rete": arena.ColpoRete(e.x, e.y, .16f); break; case "tuffo": arena.Esulta(.3f); if (e.p != null) tuffi.Add(new Vector2(e.p.x, e.p.z)); break; case "salvata": arena.Esulta(.5f); break;
       case "punto": { arena.Esulta(e.w == 0 ? 1.15f : .5f); Tabella(); bool ok = e.p != null && e.p.side == e.w && (e.why == "ace" || e.why == "muro" || e.why == "kill"); eroe = ok && (m.team[0].score + m.team[1].score) % 7 == 0 ? e.p : null; eroeT = m.t + 1.2f; foreach (var g in ragazzi) if (tuffi.Count > 0) { int n = -1; for (int i = 0; i < tuffi.Count; i++) if ((tuffi[i].y > 0) == (g.side == 0) && new Vector2(tuffi[i].x, Mathf.Abs(tuffi[i].y) - Partita.CZ).magnitude > 1.9f) n = i; if (n >= 0) { g.fa = 1; g.quando = m.t + .7f + Random.value * .4f; g.tx = tuffi[n].x; g.tz = tuffi[n].y; } } tuffi.Clear(); eroeS = Random.value < .5f ? -1 : 1; arbitro.A.Play(Partita.Emo(e.w == 0 ? "refR" : "refL")); arbT = 1.75f; break; } case "pre": eroe = null; Tabella(); { var S = m.Server; int s = S.side; tPalla = m.t; modoP = "ragazzo"; foreach (var g in ragazzi) g.palla = g.side == s; } break; }
       suEvento?.Invoke(e); }
@@ -118,7 +118,35 @@ public class Mondo {
     { if (m.state == "toss" && S.act == null) { Tieni(a, S.yaw, out hx, out hy, out hz); } mano2 = 1; float f = 1 - Mathf.Exp(-dt * 40); if (Mathf.Abs(b.x - hx) + Mathf.Abs(b.z - hz) > .8f) f = 1; b.x += (hx - b.x) * f; b.y += (hy - b.y) * f; b.z += (hz - b.z) * f; }
   }
   void Libera2() { bool er = modo == "eroe"; var o = cam.transform.position; foreach (var A in attori) { bool via = !er && (A.a.Pos("spine_03") - o).magnitude < 1.4f; if (er && A.p != eroe) { var q = A.a.Pos("spine_03"); var h = attori.First(x => x.p == eroe).a.Pos("spine_03"); var d = (h - o); float L0 = d.magnitude; d /= L0; float t = Vector3.Dot(q - o, d); via = t < L0 - .3f && ((q - o) - d * t).magnitude < .95f || (q - o).magnitude < 1.3f; } foreach (var r in A.a.R) if (r.enabled == via) r.enabled = !via; } }
-  void Applica() { Libera2(); foreach (var A in attori) { var a = A.p?.act; float c = 0; if (a != null && (a.n == "spike" || a.n == "serve" || a.n == "block" || a.n == "dive" || a.n == "jset")) { float dt = m.t - a.tc; c = dt < 0 ? Mathf.Clamp01(1 + dt / .30f) : Mathf.Clamp01(1 - dt / .35f); } A.a.Colpo = c; if (A.a.M != null) { A.a.M.sforzo = a != null && (a.n == "spike" || a.n == "serve" || a.n == "dive") ? c : c * .35f; float f0 = m.state == "rally" ? .5f : 1; A.a.M.fiato += (f0 - A.a.M.fiato) * .01f; } A.a.Applica(); } foreach (var B in panca) B?.a.a.Applica(); foreach (var B in ragazzi) B.a.a.Applica(); arbitro.go.transform.position = Vector3.zero; arbitro.ApplicaA(new Vector3(6.35f, 1.22f, 0), -90); }
+  Mesh sorgenteProva, profiloProva;
+  SkinnedMeshRenderer modelloProva;
+  void RipristinaProva() {
+    if (modelloProva && profiloProva && modelloProva.sharedMesh == profiloProva)
+      modelloProva.sharedMesh = sorgenteProva;
+    if (profiloProva) Libera(profiloProva);
+    profiloProva = null;
+    modelloProva = null;
+    sorgenteProva = null;
+  }
+  void Prova(Attore attore, float dt) {
+    var atleta = attore.a;
+    if (atleta.dita == null) return;
+    if (!ProvaSchiacciatore.Attiva || m.reg != null || attore.p.side != 0 || attore.p.slot != 1) {
+      RipristinaProva();
+      return;
+    }
+    float tempo = m.t + (extra > 0 ? extra - 1 / 120f : 0);
+    atleta.dita.Applica(attore.p.act, tempo, dt, atleta.A.mir);
+    if (atleta.R.Length == 0) return;
+    var r = atleta.R[0];
+    if (r == modelloProva && r.sharedMesh == (profiloProva ? profiloProva : sorgenteProva)) return;
+    RipristinaProva();
+    modelloProva = r;
+    sorgenteProva = r.sharedMesh;
+    profiloProva = ProvaSchiacciatore.Profilo(r, sorgenteProva);
+    if (profiloProva) r.sharedMesh = profiloProva;
+  }
+  void Applica(float dt = 1f/60f) { Libera2(); foreach (var A in attori) { var a = A.p?.act; float c = 0; if (a != null && (a.n == "spike" || a.n == "serve" || a.n == "block" || a.n == "dive" || a.n == "jset")) { float dt = m.t - a.tc; c = dt < 0 ? Mathf.Clamp01(1 + dt / .30f) : Mathf.Clamp01(1 - dt / .35f); } A.a.Colpo = c; if (A.a.M != null) { A.a.M.sforzo = a != null && (a.n == "spike" || a.n == "serve" || a.n == "dive") ? c : c * .35f; float f0 = m.state == "rally" ? .5f : 1; A.a.M.fiato += (f0 - A.a.M.fiato) * .01f; } A.a.Applica(); Prova(A, dt); } foreach (var B in panca) B?.a.a.Applica(); foreach (var B in ragazzi) B.a.a.Applica(); arbitro.go.transform.position = Vector3.zero; arbitro.ApplicaA(new Vector3(6.35f, 1.22f, 0), -90); }
 
   // ---------- telecamera
   void Camera2(float dt) {
@@ -144,6 +172,6 @@ public class Mondo {
     var bp = palla.transform.position; gOmbra.SetActive(m.ball.held == null); gOmbra.transform.position = new Vector3(bp.x, .011f, bp.z); gOmbra.transform.localScale = Vector3.one * (.16f + bp.y * .035f); mOmbra.SetColor("_Color", new Color(0, 0, 0, Cl(.75f - bp.y * .06f, .25f, .75f)));
   }
   public Vector3 Schermo(float x, float y, float z) => cam.WorldToScreenPoint(C(x, y, z));
-  public void Distruggi() { foreach (var a in attori) Libera(a.a.go); foreach (var b in panca) if (b != null) Libera(b.a.a.go); Libera(arbitro.go); Libera(palla); foreach (var g in new[] { gCerchio, gCaduta, gCaduta2, gMira, gOmbra, gFreccia, arco.gameObject }) Libera(g); Libera(arena.radice); }
+  public void Distruggi() { RipristinaProva(); foreach (var a in attori) Libera(a.a.go); foreach (var b in panca) if (b != null) Libera(b.a.a.go); Libera(arbitro.go); Libera(palla); foreach (var g in new[] { gCerchio, gCaduta, gCaduta2, gMira, gOmbra, gFreccia, arco.gameObject }) Libera(g); Libera(arena.radice); }
 }
 }
