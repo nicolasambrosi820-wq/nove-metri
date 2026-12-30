@@ -127,13 +127,13 @@ public class Animatore {
     Axq(c4, nx, ny, nz, a1 - a0); Axq(d4, nx, ny, nz, b1 - b0); Between(e4, acx, acy, acz, dx, dy, dz); Mul(h4, 0, e4, 0, c4, 0); Mul(c4, 0, h4, 0, d4, 0); Pre(a, h4); Pre(b, c4); Pos(b); Pos(c);
   }
   void Piedi(int k, bool con, float dt) {
-    var f = foot[k]; int i = FO[k], j = i * 3; float a0 = P[j], a1 = P[j + 1] - hyk, a2 = P[j + 2], gx = 0, gz = 0, W = 15;
+    var f = foot[k]; int i = FO[k], j = i * 3; int bj = BA[k] * 3; float a0 = P[bj], a1 = P[j + 1] - hyk, a2 = P[bj + 2], c0 = P[j], c2 = P[j + 2], gx = 0, gz = 0, W = 15;
     float alza = 0; const float DU = .19f;
     if (f.st > 0) { f.st -= dt; float u = Cl(1 - f.st / DU, 0, 1), e = u * u * (3 - 2 * u); f.off[0] = (f.sx - a0) * (1 - e); f.off[2] = (f.sz - a2) * (1 - e); f.v[0] = f.v[2] = 0; alza = .075f * Sin(PI * u) * s; if (f.st <= 0) { f.lock_ = con; f.p[0] = a0 + f.off[0]; f.p[2] = a2 + f.off[2]; } }
-    else { if (con && lift < .02f) { if (!f.lock_) { f.lock_ = true; f.p[0] = a0 + f.off[0] + f.v[0] * .02f; f.p[2] = a2 + f.off[2] + f.v[2] * .02f; } gx = f.p[0] - a0; gz = f.p[2] - a2; W = 42; if (Hyp(gx, gz) > .17f && !(foot[1 - k].st > .06f) || Hyp(gx, gz) > .34f) { f.lock_ = false; f.st = DU; f.sx = a0 + f.off[0]; f.sz = a2 + f.off[2]; gx = f.off[0]; gz = f.off[2]; } } else f.lock_ = false;
-      if (f.st <= 0) { float e = Exp(-W * dt); for (int q = 0; q < 3; q += 2) { float g = q == 0 ? gx : gz, x = f.off[q] - g, jj = (f.v[q] + W * x) * dt; f.v[q] = (f.v[q] - W * jj) * e; f.off[q] = g + (x + jj) * e; } } }
+    else { if (con && lift < .02f) { if (!f.lock_) { f.lock_ = true; f.p[0] = a0 + f.off[0]; f.p[2] = a2 + f.off[2]; } gx = f.p[0] - a0; gz = f.p[2] - a2; W = 42; if (Hyp(gx, gz) > .17f && !(foot[1 - k].st > .06f) || Hyp(gx, gz) > .34f) { f.lock_ = false; f.st = DU; f.sx = a0 + f.off[0]; f.sz = a2 + f.off[2]; gx = f.off[0]; gz = f.off[2]; } } else f.lock_ = false;
+      if (f.lock_ && f.st <= 0) { if (dt > 1e-4f) { f.v[0] = Cl((gx - f.off[0]) / dt, -4, 4); f.v[2] = Cl((gz - f.off[2]) / dt, -4, 4); } f.off[0] = gx; f.off[2] = gz; } else if (f.st <= 0) { float e = Exp(-W * dt); for (int q = 0; q < 3; q += 2) { float g = q == 0 ? gx : gz, x = f.off[q] - g, jj = (f.v[q] + W * x) * dt; f.v[q] = (f.v[q] - W * jj) * e; f.off[q] = g + (x + jj) * e; } } }
     if (B0 < 0) B0 = Jnt[BA[0] * 3 + 1] * s; float bs = Jnt[j + 1] * s, bl = P[BA[k] * 3 + 1] - hyk, up = Max(0, Max((float.IsNaN(minA) ? bs * .92f : minA) - a1, B0 * .9f - bl)); if (float.IsNaN(minA)) { f.up += (up - f.up) * (1 - Exp(-dt * 25)); up = f.up; }
-    IK(TH[k], CA[k], i, a0 + f.off[0], a1 + up + alza, a2 + f.off[2]); Pos(BA[k]);
+    IK(TH[k], CA[k], i, c0 + f.off[0], a1 + up + alza, c2 + f.off[2]); Pos(BA[k]);
   }
   public void Radice(out float x, out float z, out float y) { x = haveR ? rx : float.NaN; z = rz; y = ry; }
   public bool InPasso(int k) => foot[k].st > 0;
