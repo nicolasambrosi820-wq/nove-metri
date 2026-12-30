@@ -4,7 +4,7 @@ namespace Nove {
 public static class Rng { public static Random R = new Random(); public static float N() => (float)R.NextDouble(); }
 public class Posa { public float[] q = new float[NB * 4], pel = new float[3], rp = new float[2]; public float lift; public int con; }
 public class Mano { public string kind; public float[] p = new float[3]; public float w; public float[] dir; }
-public class Piede { public bool lock_; public float[] p = new float[3], off = new float[3], v = new float[3]; public float up; }
+public class Piede { public bool lock_; public float st, sx, sz; public float[] p = new float[3], off = new float[3], v = new float[3]; public float up; }
 public struct Urto { public string kind; public float x, y, z, soft; }
 class Tratto { public int i, e; public float w, z, lag, max, body, arms, arm, land; public int[] sub; }
 class Dito { public int i; public float[] ax, pn; public float k, spread; public bool second; }
@@ -128,11 +128,15 @@ public class Animatore {
   }
   void Piedi(int k, bool con, float dt) {
     var f = foot[k]; int i = FO[k], j = i * 3; float a0 = P[j], a1 = P[j + 1] - hyk, a2 = P[j + 2], gx = 0, gz = 0, W = 15;
-    if (con && lift < .02f) { if (!f.lock_) { f.lock_ = true; f.p[0] = a0 + f.off[0] + f.v[0] * .02f; f.p[2] = a2 + f.off[2] + f.v[2] * .02f; } gx = f.p[0] - a0; gz = f.p[2] - a2; W = 42; if (Hyp(gx, gz) > .24f) { f.lock_ = false; gx = gz = 0; W = 15; } } else f.lock_ = false;
-    { float e = Exp(-W * dt); for (int q = 0; q < 3; q += 2) { float g = q == 0 ? gx : gz, x = f.off[q] - g, jj = (f.v[q] + W * x) * dt; f.v[q] = (f.v[q] - W * jj) * e; f.off[q] = g + (x + jj) * e; } }
+    float alza = 0; const float DU = .19f;
+    if (f.st > 0) { f.st -= dt; float u = Cl(1 - f.st / DU, 0, 1), e = u * u * (3 - 2 * u); f.off[0] = (f.sx - a0) * (1 - e); f.off[2] = (f.sz - a2) * (1 - e); f.v[0] = f.v[2] = 0; alza = .075f * Sin(PI * u) * s; if (f.st <= 0) { f.lock_ = con; f.p[0] = a0 + f.off[0]; f.p[2] = a2 + f.off[2]; } }
+    else { if (con && lift < .02f) { if (!f.lock_) { f.lock_ = true; f.p[0] = a0 + f.off[0] + f.v[0] * .02f; f.p[2] = a2 + f.off[2] + f.v[2] * .02f; } gx = f.p[0] - a0; gz = f.p[2] - a2; W = 42; if (Hyp(gx, gz) > .17f && !(foot[1 - k].st > .06f) || Hyp(gx, gz) > .34f) { f.lock_ = false; f.st = DU; f.sx = a0 + f.off[0]; f.sz = a2 + f.off[2]; gx = f.off[0]; gz = f.off[2]; } } else f.lock_ = false;
+      if (f.st <= 0) { float e = Exp(-W * dt); for (int q = 0; q < 3; q += 2) { float g = q == 0 ? gx : gz, x = f.off[q] - g, jj = (f.v[q] + W * x) * dt; f.v[q] = (f.v[q] - W * jj) * e; f.off[q] = g + (x + jj) * e; } } }
     if (B0 < 0) B0 = Jnt[BA[0] * 3 + 1] * s; float bs = Jnt[j + 1] * s, bl = P[BA[k] * 3 + 1] - hyk, up = Max(0, Max((float.IsNaN(minA) ? bs * .92f : minA) - a1, B0 * .9f - bl)); if (float.IsNaN(minA)) { f.up += (up - f.up) * (1 - Exp(-dt * 25)); up = f.up; }
-    IK(TH[k], CA[k], i, a0 + f.off[0], a1 + up, a2 + f.off[2]); Pos(BA[k]);
+    IK(TH[k], CA[k], i, a0 + f.off[0], a1 + up + alza, a2 + f.off[2]); Pos(BA[k]);
   }
+  public void Radice(out float x, out float z, out float y) { x = haveR ? rx : float.NaN; z = rz; y = ry; }
+  public bool InPasso(int k) => foot[k].st > 0;
   int Lato(bool altra) => (mir != (action != null && action.mirror)) != altra ? 0 : 1;
   public void Contatto(string kind, float[] o) {
     if (kind == "foot") { int n = Lato(false); for (int k = 0; k < 3; k++) o[k] = P[FO[n] * 3 + k] * .5f + P[BA[n] * 3 + k] * .5f; return; }
@@ -156,14 +160,14 @@ public class Animatore {
 // repertorio dei gesti e punto di contatto naturale di ognuno
 public struct Punto { public float x, y, z, lift; }
 public static class Gesti {
-  static readonly HashSet<string> SYM = new HashSet<string>("bump bump3 bumpRun bumpJog bumpBack dig digH digH2 tomahawk tomahawk2 dive dive1 dive2 barrel shroll pancake sprawl jdive collapse backhand hipsave kick block block3 blockP blockS blockB blockDL set2 setrun setB".Split(' ')), ONE = new HashSet<string>("dive1 barrel jdive pancake backhand hipsave una".Split(' '));
+  static readonly HashSet<string> SYM = new HashSet<string>("bump bump3 bump5 bump6 dig dig3 dig6 digH digH2 tomahawk tomahawk2 dive dive1 dive2 pancake sprawl jdive kick block block3 blockP blockS blockB blockDL set2 setrun setB".Split(' ')), ONE = new HashSet<string>("dive1 jdive pancake una".Split(' '));
   public static readonly Dictionary<string, string[]> VAR = new Dictionary<string, string[]>(); public static readonly Dictionary<string, string> KIND = new Dictionary<string, string>(), BASE = new Dictionary<string, string>(); public static readonly Dictionary<string, Punto> CONTACT = new Dictionary<string, Punto>();
   static void V(string n, string l, bool m = false) { var o = new List<string>(); foreach (var x in l.Split(' ')) { o.Add(x); if (m && SYM.Contains(x)) o.Add(x + "~"); } VAR[n] = o.ToArray(); }
-  public static string BaseOf(string n) => n == "digH" ? n : n.Length > 1 && char.IsUpper(n[n.Length - 1]) ? n.Substring(0, n.Length - 1) : n;
+  public static string BaseOf(string n) => n == "digH" ? n : n.Length > 1 && char.IsUpper(n[n.Length - 1]) && char.IsUpper(n[n.Length - 2]) ? n.Substring(0, n.Length - 2) : n.Length > 1 && char.IsUpper(n[n.Length - 1]) ? n.Substring(0, n.Length - 1) : n;
   static string K0(string n) { switch (n) { case "bump": case "dig": case "dive": return "plat"; case "digH": case "set": case "jset": case "block": return "set"; case "spike": case "tip": case "serve": return "hit"; case "kick": return "foot"; } return null; }
   public static void Init() {
     Clips["fakeq"] = Clips["quick"].Copy("fakeq", false); foreach (var n in SYM) Clips[n + "~"] = Clips[n].Copy(n + "~", true);
-    V("bump", "bump bump3 bumpL bumpR bumpRun bumpJog bumpBack", true); V("dig", "dig dig4 dig5 digL digR collapse backhand hipsave bumpRun bumpBack", true); V("digH", "digH digH2 tomahawk tomahawk2", true); V("dive", "dive dive1 dive2 barrel shroll sprawl jdive", true); V("diveP", "pancake", true); V("kick", "kick", true); V("set", "set set2 set3 setrun", true); V("setB", "setB", true); V("jset", "jset jset2"); V("jsetB", "jsetB"); V("jsetO", "una"); V("jsetD", "dump dumpR"); V("spike", "spike spike2 spike3 spike4 spike5"); V("spikeQ", "quick"); V("spikeP", "pipe"); V("spikeS", "slide"); V("spikeO", "oos"); V("spikeX", "spikeX spikeL spikeC spikeW rollshot"); V("tip", "tip tip2"); V("serve", "serve serve3 serve2"); V("serveJ", "jtop jhyb jfloat"); V("block", "block block2 block3 blockP blockDL blockL blockR", true); V("blockM", "swingL swingR blockL blockR"); V("blockR", "blockS blockB", true); V("blockJ", "joust"); V("fake", "fakeq fake");
+    V("bump", "bump bump2 bump3 bump4 bump5 bump6 bumpL bumpR bumpLL bumpRR", true); V("dig", "dig dig2 dig3 dig6 digL digR digLL digRR", true); V("digH", "digH digH2 tomahawk tomahawk2", true); V("dive", "dive dive1 dive2 sprawl jdive", true); V("diveP", "pancake", true); V("kick", "kick", true); V("set", "set set2 set3 setrun", true); V("setB", "setB", true); V("jset", "jset jset2"); V("jsetB", "jsetB"); V("jsetO", "una"); V("jsetD", "dump dumpR"); V("spike", "spike spike2 spike3 spike4 spike5"); V("spikeQ", "quick"); V("spikeP", "pipe"); V("spikeS", "slide"); V("spikeO", "oos"); V("spikeX", "spikeX spikeL spikeC spikeW rollshot"); V("tip", "tip tip2"); V("serve", "serve serve3 serve2"); V("serveJ", "jtop jhyb jfloat"); V("block", "block block2 block3 blockP blockDL blockL blockR", true); V("blockM", "swingL swingR blockL blockR"); V("blockR", "blockS blockB", true); V("blockJ", "joust"); V("fake", "fakeq fake");
     Animatore.Tabelle(); var p2 = new Posa(); var o = new float[3]; foreach (var n in VAR.Keys) foreach (var v in VAR[n]) { if (!BASE.ContainsKey(v)) BASE[v] = BaseOf(n); if (CONTACT.ContainsKey(v)) continue; var c = Clips[v]; var kd = K0(BaseOf(n)); if (kd != null) KIND[v] = ONE.Contains(v.Replace("~", "")) ? "hit" : v == "dump" ? "hitL" : kd; var a = new Animatore(1) { lookW = 0, minA = -9 }; a.Play(v, c.TC, 0); a.Update(.016f, 0, 0, 0, 0, null); a.Contatto(KIND.TryGetValue(v, out var kk) ? kk : "hit", o); Animatore.Campiona(c, c.TC, p2, false); CONTACT[v] = new Punto { x = o[0], y = o[1], z = o[2], lift = p2.lift }; } foreach (var v in VAR["fake"]) CONTACT[v] = CONTACT["spike"];
   }
   static float R(Clip c, float t, int k) { float f = Max(0, Min(c.n - 1.001f, t * FPS)); int i = (int)f, a = i * 6 + k; float w = f - i; return (c.r[a] * (1 - w) + c.r[a + 6] * w) / 4000; }

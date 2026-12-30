@@ -22,7 +22,7 @@ Shader "Nove/Campo" { // taraflex: colori della zona, linee nitide, usura vera e
         half fr=.018+.44*pow(1-saturate(Vd.y),4.2); float2 u=i.r.xy/i.r.w*.5+.5;
         #if UNITY_UV_STARTS_AT_TOP
         #endif
-        u+=g.xy*.006; half3 r=0; r+=min(SAMPLE_TEXTURE2D_LOD(_Riflesso,sampler_Riflesso,u,2.6).rgb,1.6)*.5; r+=min(SAMPLE_TEXTURE2D_LOD(_Riflesso,sampler_Riflesso,u,4.2).rgb,1.6)*.5; o+=r*fr*_RifK*(1+(m.b-.5)*.8)*(1-m.g*.3)*ao;
+        u+=g.xy*.006; half3 r=0; r+=min(SAMPLE_TEXTURE2D_LOD(_Riflesso,sampler_Riflesso,u,3.2).rgb,.42)*.5; r+=min(SAMPLE_TEXTURE2D_LOD(_Riflesso,sampler_Riflesso,u,5).rgb,.55)*.5; o+=r*fr*_RifK*(1+(m.b-.5)*.8)*(1-m.g*.3)*ao;
         half3 H=normalize(L.direction+Vd); o+=pow(saturate(dot(N,H)),90)*.35*L.color*sh; o=MixFog(o,i.f); return half4(o,1); }
       ENDHLSL }
     Pass { Name "DepthOnly" Tags { "LightMode"="DepthOnly" } ZWrite On ColorMask R
