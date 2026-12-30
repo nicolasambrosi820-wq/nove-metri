@@ -43,7 +43,7 @@ public class Animatore {
   // ---------- stato
   public float s; public bool mir; readonly Posa pose = new Posa(), outp = new Posa(); public Posa Posa => pose; readonly float[] offR = new float[NB * 3], offV = new float[NB * 3], offP = new float[3], offPV = new float[3], prevQ = new float[NB * 4], prevP = new float[3], vR = new float[NB * 3]; public readonly float[] G = new float[NBF * 4], P = new float[NBF * 3];
   public Clip action; public float at, rate; bool needInert; public string stance = "ready"; readonly Piede[] foot = { new Piede(), new Piede() }; readonly float[] look = new float[2]; public float lookW = 1, curl = .35f, spread, curlT = .35f, spreadT, minA = float.NaN, hl = 13, due = .5f, hip = 1.02f, live = .5f, hop, pyaw; public bool first = true; public Mano hand; public float[] traj; public List<Urto> imp = new List<Urto>(); public float lift;
-  bool on, mm, haveR; float rx, rz, ry, next, mf, ox, oz, oy, hv, hy, hyk, lt, lw, tone = 1, B0 = -1; float[] ft; readonly float[] fp = new float[9], pq = new float[9], rr, rv, seed = { Rng.N(), Rng.N(), Rng.N() }, pd = new float[3];
+  public float mf; bool on, mm, haveR; float rx, rz, ry, next, ox, oz, oy, hv, hy, hyk, lt, lw, tone = 1, B0 = -1; float[] ft; readonly float[] fp = new float[9], pq = new float[9], rr, rv, seed = { Rng.N(), Rng.N(), Rng.N() }, pd = new float[3];
   public Animatore(float scale = 1, bool lefty = false) { s = scale; mir = lefty; for (int i = 0; i < NB; i++) prevQ[i * 4 + 3] = 1; rr = new float[RD.Length * 3]; rv = new float[RD.Length * 3]; }
   public void Play(string n, float t = 0, float r = 1) { action = Clips[n]; at = t; rate = r; needInert = true; }
   public void Stop() { if (action != null) { action = null; needInert = true; } }
