@@ -6,7 +6,7 @@ Esiste una prova manuale. Manca una registrazione mocap con licenza verificata.
 
 Aprire ProvaAnimazioni in Play Mode. Selezionare **Muro a due con la schiacciata** e avviare **Schiacciata completa**. Per osservare la chiusura selezionare **Dietro** e **Vista Dietro dal lato del muro**. La modalità singola resta disponibile. Le tracce e lo scheletro seguono solo lo schiacciatore. Il banco mostra il movimento senza simulare la deviazione della palla.
 
-I tre Playable condividono il tempo e il reset. La rincorsa ha quattro appoggi ai campioni 22, 41, 60 e 68. L'esterno si muove dal 6, stacca all'86 e ricade al 126. Il centrale si muove dal 16, stacca al 93 e ricade al 131. I due muri sono disponibili nel banco e non cambiano la difesa in partita.
+I tre Playable condividono il tempo e il reset. La rincorsa ha quattro appoggi ai campioni 22, 41, 59 e 69. L'esterno si muove dal 6, stacca all'86 e ricade al 126. Il centrale si muove dal 16, stacca al 93 e ricade al 131. I due muri sono disponibili nel banco e non cambiano la difesa in partita.
 
 Ogni scheletro sorgente ha 52 ossa principali e 16 ausiliarie. Le curve aggiuntive interessano scapole, torsioni degli arti, talloni e avampiedi. Humanoid trasferisce la posa mappata. I pesi delle ossa aggiuntive della prova web non si trasferiscono automaticamente sul modello Rocketbox. Verificare in Unity l'Avatar, l'orientamento degli spostamenti, le suole, la chiusura e la posizione delle mani dopo il retargeting. Il controllo di esportazione in Blender riguarda solo i tre FBX.
 
@@ -14,7 +14,7 @@ Ogni scheletro sorgente ha 52 ossa principali e 16 ausiliarie. Le curve aggiunti
 
 Con Gioco aperto in Play Mode e il menu iniziale visibile, scegliere **Nove Metri → Partita → Alzata alta 6 contro 6**. L'esercizio avvia una partita nuova dal secondo tocco. Usare il comando di attacco della squadra. Il primo laterale di casa è destro e a scala metrica per questa prova. Il pulsante normale Gioca mantiene le animazioni di partita. Per vedere solo il gesto usare ProvaAnimazioni → Schiacciata completa.
 
-La sequenza manuale QuattroPassi ha campioni da 0 a 165 a 60 Hz, con stacco 84, colpo 105 e rientro 126. Il grafo Playables usa l'Avatar dell'FBX originale. Il banco di partita campiona il gesto prima dell'avvio e usa il bacino campionato a ogni passo di simulazione. La posizione iniziale viene scelta per l'esercizio in base alla superficie della mano sul modello originale. L'alzata è costruita per il gesto. La maglia di gioco usa il rig della divisa. Il punto finale va verificato anche sul modello vestito. La transizione in uscita parte dal fotogramma 150. Nessuna correzione IK o warping.
+La sequenza manuale QuattroPassi ha campioni da 0 a 165 a 60 Hz, con stacco 83, colpo 105 e rientro 126. Il grafo Playables usa l'Avatar dell'FBX originale. Il banco di partita campiona il gesto prima dell'avvio e usa il bacino campionato a ogni passo di simulazione. La posizione iniziale viene scelta per l'esercizio in base alla superficie della mano sul modello originale. L'alzata è costruita per il gesto. La maglia di gioco usa il rig della divisa. Il punto finale va verificato anche sul modello vestito. La transizione in uscita parte dal fotogramma 150. Nessuna correzione IK o warping.
 
 I normali attacchi possono richiedere meno di 1,75 secondi dal momento della scelta. L'esercizio rimane separato dalla selezione tattica finché non sono disponibili rincorse brevi e una convalida visiva in Unity.
 
