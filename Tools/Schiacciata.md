@@ -4,15 +4,15 @@ Esiste una prova manuale. Manca una registrazione mocap con licenza verificata.
 
 ## Revisione della rincorsa da posto 4
 
-La clip manuale parte oltre la laterale e si orienta verso la rete negli ultimi due appoggi. L’attaccante porta il gomito destro indietro e in alto, poi distende il braccio prima della chiusura del polso. Il filmato di riferimento serve solo per la lettura del gesto e resta fuori dal progetto.
+Nella V5 i primi due appoggi restano fuori dalla laterale. Il destro entra con un passo lungo e il sinistro chiude in dieci fotogrammi a 60 Hz. Tempi e direzione stimati dal video USA–Italia, circa 1,4–3,2 s. La profondità è ricostruita a mano. Dal campione 83 i dati sorgente coincidono con la V4. L’attaccante porta il gomito destro indietro e in alto, poi distende il braccio prima della chiusura del polso. Il filmato di riferimento serve solo per la lettura del gesto e resta fuori dal progetto.
 
-Nel banco la partenza nominale Unity è (5,01 m, 0 m, 3,63 m). Il bersaglio statico della clip manuale, quando visibile, è (3,40 m, 2,74 m, 0,85 m). Verificare dopo il retarget Humanoid. Nel test in campo la calibrazione usa il segmento dal polso alla base del medio e la superficie della mesh al fotogramma 105. Il test richiede che la rincorsa inizi all’esterno. Se l’Avatar cambia la curva occorre verificare l’importazione.
+Nel banco la partenza nominale Unity è (4,79 m, 0 m, 4,13 m). Il bersaglio statico della clip manuale, quando visibile, è (3,40 m, 2,74 m, 0,85 m). Verificare dopo il retarget Humanoid. Nel test in campo la calibrazione usa il segmento dal polso alla base del medio e la superficie della mesh al fotogramma 105. Il test richiede che la rincorsa inizi all’esterno. Se l’Avatar cambia la curva occorre verificare l’importazione.
 
 ## Prova sincronizzata
 
 Aprire ProvaAnimazioni in Play Mode. Selezionare **Muro a due con la schiacciata** e avviare **Schiacciata completa**. Per osservare la chiusura selezionare **Dietro** e **Vista Dietro dal lato del muro**. La modalità singola resta disponibile. Le tracce e lo scheletro seguono solo lo schiacciatore. Il banco mostra il movimento senza simulare la deviazione della palla.
 
-I tre Playable condividono il tempo e il reset. La rincorsa ha quattro appoggi ai campioni 22, 41, 59 e 69. L'esterno si muove dal 6, stacca all'86 e ricade al 126. Il centrale si muove dal 16, stacca al 93 e ricade al 131. I due muri sono disponibili nel banco e non cambiano la difesa in partita.
+I tre Playable condividono il tempo e il reset. La rincorsa ha quattro appoggi ai campioni 22, 42, 63 e 73. L'esterno si muove dal 6, stacca all'86 e ricade al 126. Il centrale si muove dal 16, stacca al 93 e ricade al 131. I due muri sono disponibili nel banco e non cambiano la difesa in partita.
 
 Ogni scheletro sorgente ha 52 ossa principali e 16 ausiliarie. Le curve aggiuntive interessano scapole, torsioni degli arti, talloni e avampiedi. Humanoid trasferisce la posa mappata. I pesi delle ossa aggiuntive della prova web non si trasferiscono automaticamente sul modello Rocketbox. Verificare in Unity l'Avatar, l'orientamento degli spostamenti, le suole, la chiusura e la posizione delle mani dopo il retargeting. Il controllo di esportazione in Blender riguarda solo i tre FBX.
 

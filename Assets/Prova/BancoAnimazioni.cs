@@ -253,7 +253,7 @@ namespace Nove.Prova
             // Solo reset esplicito tra prove indipendenti.
             bool postoQuattro = InAttacco && attaccoManuale && scelta.registrazione == attaccoManuale;
             // Solo la posizione iniziale. Gli appoggi e la curva sono nella clip.
-            var partenza = postoQuattro ? new Vector3(5.01f,0,3.63f) : new Vector3(0,0,4);
+            var partenza = postoQuattro ? new Vector3(4.79f,0,4.13f) : new Vector3(0,0,4);
             atleta.transform.SetPositionAndRotation(partenza,Quaternion.Euler(0,180,0));
             if (postoQuattro && bersaglio && mostraBersaglio)
                 bersaglio.transform.position = new Vector3(3.4f,2.74f,.85f);
