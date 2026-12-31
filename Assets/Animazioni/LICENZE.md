@@ -97,9 +97,9 @@ Per controllare nella cartella del progetto le dieci importazioni, i tempi, la p
 
 [MADS, City University of Hong Kong](https://visal.cs.cityu.edu.hk/research/mads/) documenta pallavolo e dati 3D di 19 articolazioni nel [README](https://visal.cs.cityu.edu.hk/static/downloads/MADS/README.txt). Non è confermata una sequenza completa a quattro passi con permesso di adattamento commerciale e redistribuzione pubblica. Nessun dato MADS incluso.
 
-## QuattroPassi.fbx
+## QuattroPassi.fbx, MuroEsterno.fbx e MuroCentrale.fbx
 
-Studio manuale originale per Nove Metri. La sequenza conta 166 campioni a 60 Hz. Il rig usa le proporzioni misurate su Sports_Male_02. Il file contiene solo lo scheletro e le curve, senza filmati, registrazioni MADS o movimenti 100STYLE. Per le proporzioni Rocketbox si conserva l'avviso seguente.
+Studio manuale originale per Nove Metri. Le tre sequenze hanno 166 campioni ciascuna a 60 Hz. Il rig usa le proporzioni misurate su Sports_Male_02. Ogni file contiene solo lo scheletro e le curve, senza filmati, registrazioni MADS o movimenti 100STYLE. Per le proporzioni Rocketbox si conserva l'avviso seguente.
 
 MIT License
 

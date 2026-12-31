@@ -27,9 +27,9 @@ namespace Nove
             Mathf.Abs(clip.frameRate-60)<.01f && Mathf.Abs(clip.length-2.75f)<.001f;
 
 #if UNITY_EDITOR
-        internal static AnimationClip Leggi()
+        internal static AnimationClip Leggi(string nome = "QuattroPassi")
         {
-            foreach (var obj in UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Prova/Attacchi/QuattroPassi.fbx"))
+            foreach (var obj in UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Prova/Attacchi/" + nome + ".fbx"))
                 if (obj is AnimationClip a && !a.name.StartsWith("__preview__") && Valida(a)) return a;
             return null;
         }

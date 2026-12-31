@@ -164,6 +164,9 @@ namespace Nove.Prova
                     stato += " · attacco manuale di prova";
                 }
             }
+            esterno = Nove.AttaccoInCampo.Leggi("MuroEsterno");
+            centrale = Nove.AttaccoInCampo.Leggi("MuroCentrale");
+            attaccoManuale = Nove.AttaccoInCampo.Leggi();
             Array.Resize(ref clip,Codici.Length);
             for (int i = 0; i < Codici.Length; i++) clip[i] = Leggi(Codici[i]);
             Riparti(clip[0] ? 0 : -1);
@@ -185,9 +188,43 @@ namespace Nove.Prova
         bool raccordo;
         float DurataProva => raccordo ? (Ultimo - Primo) / Corrente.frameRate : Corrente.length;
 
+        AnimationClip esterno, centrale, attaccoManuale;
+        readonly Animator[] muro = new Animator[2];
+        bool conMuro, dietroMuro;
+        bool MuroAttivo => InAttacco && conMuro && scelta.registrazione == attaccoManuale && esterno && centrale;
+
+        // Un solo grafo, tre uscite. Anche pausa, frame singolo e replay restano sincronizzati.
+        void CollegaMuro(int id, AnimationClip presa, float x, float z)
+        {
+            if (!muro[id])
+            {
+                var a = muro[id] = Instantiate(atleta);
+                a.name = id == 0 ? "Esterno" : "Centrale";
+                var tinta = Colore(new Color(.96f,.71f,.31f),true);
+                foreach (var r in a.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var m = r.sharedMaterials;
+                    for (int i=0;i<m.Length;i++) m[i] = tinta;
+                    r.sharedMaterials = m;
+                }
+            }
+            var anim = muro[id];
+            anim.gameObject.SetActive(true);
+            anim.applyRootMotion = true;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            anim.Rebind();
+            anim.transform.SetPositionAndRotation(new Vector3(x,0,z),Quaternion.identity);
+            var lettura = AnimationClipPlayable.Create(grafo,presa);
+            lettura.SetApplyFootIK(false);
+            lettura.SetApplyPlayableIK(false);
+            var uscita = AnimationPlayableOutput.Create(grafo,anim.name,anim);
+            uscita.SetSourcePlayable(lettura);
+        }
+
         void Riparti(int indice, bool provaRaccordo = false)
         {
             if (grafo.IsValid()) grafo.Destroy();
+            foreach (var a in muro) if (a) a.gameObject.SetActive(false);
             attiva = indice;
             raccordo = provaRaccordo && !classico && indice == Sequenza;
             if (bersaglio) bersaglio.SetActive(InAttacco && mostraBersaglio);
@@ -218,6 +255,12 @@ namespace Nove.Prova
             if (indice < 0) return;
             grafo = PlayableGraph.Create("Prova singola");
             grafo.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            if (MuroAttivo)
+            {
+                // Inizio dei due percorsi, espresso rispetto alla rincorsa sul lato +Z.
+                CollegaMuro(0,esterno,.182f-1.30f,-.565f);
+                CollegaMuro(1,centrale,-.658f-1.65f,-.59f);
+            }
             var uscita = AnimationPlayableOutput.Create(grafo,"Atleta",atleta);
             lettore = AnimationClipPlayable.Create(grafo,Corrente);
             lettore.SetApplyFootIK(false);
@@ -261,6 +304,12 @@ namespace Nove.Prova
             var mira = centro + Vector3.up * (InAttacco ? 1.8f : 1f);
             c.transform.position = vista == 2 ? new Vector3(8,6,11) :
                 mira + rot * (vista == 0 ? Vector3.right : Vector3.back) * (InAttacco ? 6.5f : 4.5f);
+            if (MuroAttivo)
+            {
+                mira = new Vector3(-.6f,1.56f,.95f);
+                if (vista == 0) c.transform.position = mira + Vector3.left * 8f;
+                if (vista == 1) c.transform.position = new Vector3(-.55f,2.4f,dietroMuro ? -7 : 9);
+            }
             c.transform.LookAt(mira);
             for (int i = 0; i < ossa.Count; i++)
             {
@@ -294,9 +343,23 @@ namespace Nove.Prova
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("NOVE METRI   /   PROVA   " + tempo.ToString("F3") + " s");
             GUILayout.Label(classico ? "Animatore originale · ready" : stato);
-            if (!classico && attiva >= 0) GUILayout.Label((InAttacco ? "Schiacciata" : raccordo ? "Partenza → arresto" : nomi[attiva]) + " · prova singola");
+            if (!classico && attiva >= 0) GUILayout.Label((InAttacco ? "Schiacciata" : raccordo ? "Partenza → arresto" : nomi[attiva]) + (MuroAttivo ? " · muro a due" : " · prova singola"));
             if (GUILayout.Button(classico ? "Torna a Humanoid" : "Confronta fermo originale"))
             { classico = !classico; Riparti(classico || !clip[0] ? -1 : 0); }
+            if (!classico && attaccoManuale)
+            {
+                if (esterno && centrale)
+                {
+                    bool richiesta = GUILayout.Toggle(conMuro,"Muro a due con la schiacciata");
+                    if (richiesta != conMuro)
+                    {
+                        conMuro = richiesta;
+                        if (InAttacco) Riparti(attiva);
+                    }
+                    if (conMuro) dietroMuro = GUILayout.Toggle(dietroMuro,"Vista Dietro dal lato del muro");
+                }
+                else GUILayout.Label("Muro non disponibile · controllare i due FBX");
+            }
             PannelloAttacco();
             GUI.enabled = !classico && clip.Length > Sequenza && clip[Sequenza]
                 && clip[Sequenza].isHumanMotion && Mathf.RoundToInt(clip[Sequenza].length
@@ -332,6 +395,7 @@ namespace Nove.Prova
         void OnDestroy()
         {
             if (grafo.IsValid()) grafo.Destroy();
+            foreach (var a in muro) if (a) Destroy(a.gameObject);
             foreach (var m in materiali) Destroy(m);
         }
     }
