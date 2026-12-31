@@ -100,6 +100,7 @@ namespace Nove
             rot = new Quaternion[Ultimo+1,ossa.Length];
             float scala = Atleta.K * giocatore.s;
             float superficie = float.PositiveInfinity;
+            Vector3 contatto = Vector3.zero;
             for (int i=0;i<=Ultimo;i++)
             {
                 grafo.Evaluate(i == 0 ? 0f : 1f/60);
@@ -114,14 +115,15 @@ namespace Nove
                     var tmp = new Mesh();
                     try
                     {
-                        Vector3 medio = pos[i,dito];
+                        // Il centro del palmo è sul segmento fra polso e base del medio.
+                        contatto = Vector3.Lerp(pos[i,polso],pos[i,dito],.68f);
                         foreach (var r in originale.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                         {
                             if (!r.sharedMesh) continue;
                             r.BakeMesh(tmp);
                             foreach (var vertice in tmp.vertices)
                             {
-                                Vector3 d = r.transform.TransformPoint(vertice)*scala - medio;
+                                Vector3 d = r.transform.TransformPoint(vertice)*scala - contatto;
                                 float resto = Partita.R*Partita.R-d.x*d.x-d.y*d.y;
                                 if (resto >= 0 && Mathf.Abs(d.z)<.13f)
                                     superficie = Mathf.Min(superficie,d.z-Mathf.Sqrt(resto));
@@ -134,12 +136,11 @@ namespace Nove
             // L'alzata di laboratorio è costruita sul punto di contatto, mai in partita libera.
             if (float.IsInfinity(superficie) || Mathf.Abs(superficie+Partita.R) > .05f)
                 throw new InvalidOperationException("La superficie della mano non è calibrabile.");
-            Vector3 contatto = pos[Tocco,dito];
             Vector3 palla = new Vector3(3.4f,contatto.y,.85f);
             origine = palla - Vector3.forward*superficie - contatto;
             Vector3 via = origine + pos[0,bacino];
             if (via.z - (origine+pos[Tocco,bacino]).z < 1.8f ||
-                Mathf.Abs(via.x-palla.x) > .95f || via.y < .45f || via.y > 1.4f)
+                via.x <= 4.5f || via.x >= 6f || via.x <= (origine+pos[Tocco,bacino]).x || via.y < .45f || via.y > 1.4f)
                 throw new InvalidOperationException("Direzione, scala o spostamento della clip incompatibili.");
             m.AlzataAlta(-via.x,via.z,-palla.x,palla.y,palla.z);
         }

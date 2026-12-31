@@ -2,6 +2,12 @@
 
 Esiste una prova manuale. Manca una registrazione mocap con licenza verificata.
 
+## Revisione della rincorsa da posto 4
+
+La clip manuale parte oltre la laterale e si orienta verso la rete negli ultimi due appoggi. L’attaccante porta il gomito destro indietro e in alto, poi distende il braccio prima della chiusura del polso. Il filmato di riferimento serve solo per la lettura del gesto e resta fuori dal progetto.
+
+Nel banco la partenza nominale Unity è (5,01 m, 0 m, 3,63 m). Il bersaglio statico della clip manuale, quando visibile, è (3,40 m, 2,74 m, 0,85 m). Verificare dopo il retarget Humanoid. Nel test in campo la calibrazione usa il segmento dal polso alla base del medio e la superficie della mesh al fotogramma 105. Il test richiede che la rincorsa inizi all’esterno. Se l’Avatar cambia la curva occorre verificare l’importazione.
+
 ## Prova sincronizzata
 
 Aprire ProvaAnimazioni in Play Mode. Selezionare **Muro a due con la schiacciata** e avviare **Schiacciata completa**. Per osservare la chiusura selezionare **Dietro** e **Vista Dietro dal lato del muro**. La modalità singola resta disponibile. Le tracce e lo scheletro seguono solo lo schiacciatore. Il banco mostra il movimento senza simulare la deviazione della palla.

@@ -251,15 +251,20 @@ namespace Nove.Prova
             }
             atleta.Rebind();
             // Solo reset esplicito tra prove indipendenti.
-            atleta.transform.SetPositionAndRotation(new Vector3(0,0,4),Quaternion.Euler(0,180,0));
+            bool postoQuattro = InAttacco && attaccoManuale && scelta.registrazione == attaccoManuale;
+            // Solo la posizione iniziale. Gli appoggi e la curva sono nella clip.
+            var partenza = postoQuattro ? new Vector3(5.01f,0,3.63f) : new Vector3(0,0,4);
+            atleta.transform.SetPositionAndRotation(partenza,Quaternion.Euler(0,180,0));
+            if (postoQuattro && bersaglio && mostraBersaglio)
+                bersaglio.transform.position = new Vector3(3.4f,2.74f,.85f);
             if (indice < 0) return;
             grafo = PlayableGraph.Create("Prova singola");
             grafo.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             if (MuroAttivo)
             {
                 // Inizio dei due percorsi, espresso rispetto alla rincorsa sul lato +Z.
-                CollegaMuro(0,esterno,.182f-1.30f,-.565f);
-                CollegaMuro(1,centrale,-.658f-1.65f,-.59f);
+                CollegaMuro(0,esterno,3.765f-1.262f,-.565f);
+                CollegaMuro(1,centrale,2.925f-1.642f,-.59f);
             }
             var uscita = AnimationPlayableOutput.Create(grafo,"Atleta",atleta);
             lettore = AnimationClipPlayable.Create(grafo,Corrente);
@@ -306,9 +311,9 @@ namespace Nove.Prova
                 mira + rot * (vista == 0 ? Vector3.right : Vector3.back) * (InAttacco ? 6.5f : 4.5f);
             if (MuroAttivo)
             {
-                mira = new Vector3(-.6f,1.56f,.95f);
+                mira = new Vector3(3.85f,1.56f,1.38f);
                 if (vista == 0) c.transform.position = mira + Vector3.left * 8f;
-                if (vista == 1) c.transform.position = new Vector3(-.55f,2.4f,dietroMuro ? -7 : 9);
+                if (vista == 1) c.transform.position = new Vector3(3.85f,2.4f,dietroMuro ? -7 : 9);
             }
             c.transform.LookAt(mira);
             for (int i = 0; i < ossa.Count; i++)
